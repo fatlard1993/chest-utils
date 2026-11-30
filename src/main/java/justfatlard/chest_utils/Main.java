@@ -24,8 +24,11 @@ public class Main implements ModInitializer {
 			buttons.add(justfatlard.pandorical.api.ActionMenuApi.Button.runs("minecraft:player_head", "Share", "chest-lock share {players}"));
 			buttons.add(justfatlard.pandorical.api.ActionMenuApi.Button.runs("minecraft:skeleton_skull", "Unshare", "chest-lock unshare {players}"));
 		}
-		buttons.add(justfatlard.pandorical.api.ActionMenuApi.Button.runs("minecraft:nether_star", "Hotbar", "hotbar"));
 		justfatlard.pandorical.api.PandoricalApi.actionMenus().suggestMenu(MOD_ID + ":chest", "Chest", buttons);
+		// Not the chest's: it says what the hotbar sort keeps in each slot, so it sits on the
+		// server's menu, wearing the star the hotbar's lock wears.
+		justfatlard.pandorical.api.PandoricalApi.actionMenus().suggestButton(
+			justfatlard.pandorical.api.ActionMenuApi.Button.runs("minecraft:nether_star", "Hotbar slots", "hotbar"));
 
 		// Guarded class load: the tip registration names block-tip types, and block-tip is a
 		// suggestion rather than a requirement.
