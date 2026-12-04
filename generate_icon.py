@@ -1,25 +1,36 @@
 #!/usr/bin/env python3
-"""Generate Chest Utils' mod menu icon: a dyed chest wearing its four buttons.
+"""Generate Chest Utils' mod menu icon: three chests painted three dyes, red,
+yellow and light blue, the near one open, and over them the row of buttons the
+mod gives every chest: sort, dump into it, empty out of it. The two things the
+mod does, in one picture.
+
+The chests are vanilla's ChestModel (a 14x10x14 base, a 14x5x14 lid hinged at
+the back, a 2x4x1 latch) drawn in the three-quarter view of an inventory
+block, two screen pixels to a texel, every face cut from this mod's own dyed
+chest atlases and never smoothed. The lid is a rotated box, so it can stand
+open. The buttons are vanilla's button sprite with this mod's own icons, at
+the same two pixels to a texel.
 
 Pure stdlib PNG reader and writer (zlib + struct) so it runs without Pillow,
-the same script generated art approach as the rest of the suite. Deterministic:
-re-running produces identical bytes. Source pixels are read straight out of the
-vanilla Minecraft jar and scaled nearest neighbour, never smoothed.
+the same script generated art approach as the rest of the suite.
+Deterministic: re-running produces identical bytes.
 
 Usage: python3 generate_icon.py [path/to/minecraft.jar]
 """
 
 import glob
+import math
 import os
 import struct
 import sys
 import zipfile
 import zlib
 
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "src/main/resources/assets/chest-utils/icon.png")
+TEXTURES = os.path.join(HERE, "src/main/resources/assets/chest-utils/textures")
 
-CLEAR = (0, 0, 0, 0)
 _JAR = None
 
 
@@ -188,54 +199,172 @@ def write_png(path, pixels):
     print("wrote %s (%dx%d)" % (path, width, height))
 
 
-def scale(pixels, n):
-    """Nearest neighbour only: these are pixel textures, never smooth them."""
-    return [[px for px in row for _ in range(n)] for row in pixels for _ in range(n)]
-
-def shade(px, factor):
-    return (min(255, int(px[0] * factor)), min(255, int(px[1] * factor)),
-            min(255, int(px[2] * factor)), px[3])
-
-
-BG = (0x2B, 0x22, 0x1B, 0xFF)
-BUTTON = (0xC6, 0xC6, 0xC6, 0xFF)
-BUTTON_EDGE = (0x55, 0x55, 0x55, 0xFF)
-
-
 def own(path):
     """Read one of this mod's own textures."""
-    with open(os.path.join(HERE, "src/main/resources/assets/chest-utils/textures", path), "rb") as f:
+    with open(os.path.join(TEXTURES, path), "rb") as f:
         return decode_png(f.read())
 
 
+SIZE = 128
+SCALE = 2
+BG = (0x2A, 0x2E, 0x3A, 0xFF)
+RIM = (0x10, 0x10, 0x14, 0xFF)
+TOP, LEFT, RIGHT = 1.0, 0.82, 0.62
+
+
+def shade(px, f):
+    return (min(255, int(px[0] * f)), min(255, int(px[1] * f)),
+            min(255, int(px[2] * f)), px[3])
+
+
+def add(a, b):
+    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+
+
+def sub(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+class Scene:
+    """The isometric view of a Minecraft inventory block: x runs down to the
+    right, z down to the left, y up, SCALE screen pixels to a texel. Faces
+    are textured parallelograms, so a lid can swing open; a depth buffer
+    sorts what hides what."""
+
+    def __init__(self, ox, oy):
+        self.ox, self.oy = ox, oy
+        self.px = [[BG] * SIZE for _ in range(SIZE)]
+        self.depth = [[None] * SIZE for _ in range(SIZE)]
+
+    def proj(self, p):
+        x, y, z = p
+        return ((x - z) * SCALE + self.ox, ((x + z) / 2 - y) * SCALE + self.oy)
+
+    def quad(self, o, u, v, tex, rect, light):
+        """The face o + a*u + b*v for a, b in [0, 1); rect = (u0, v0, w, h)
+        is its texture region, a running along w and b down h."""
+        p0 = self.proj(o)
+        pu = self.proj(add(o, u))
+        pv = self.proj(add(o, v))
+        ux, uy = pu[0] - p0[0], pu[1] - p0[1]
+        vx, vy = pv[0] - p0[0], pv[1] - p0[1]
+        det = ux * vy - uy * vx
+        if abs(det) < 1e-9:
+            return
+        d0, du, dv = sum(o), sum(u), sum(v)
+        xs = (p0[0], pu[0], pv[0], pu[0] + vx)
+        ys = (p0[1], pu[1], pv[1], pu[1] + vy)
+        u0, v0, w, h = rect
+        for sy in range(max(0, math.floor(min(ys))), min(SIZE, math.ceil(max(ys)) + 1)):
+            for sx in range(max(0, math.floor(min(xs))), min(SIZE, math.ceil(max(xs)) + 1)):
+                X, Y = sx + 0.5 - p0[0], sy + 0.5 - p0[1]
+                a = (X * vy - Y * vx) / det
+                b = (ux * Y - uy * X) / det
+                if not (0 <= a < 1 and 0 <= b < 1):
+                    continue
+                c = tex[v0 + min(h - 1, int(b * h))][u0 + min(w - 1, int(a * w))]
+                if c[3] < 128:
+                    continue
+                d = d0 + a * du + b * dv
+                if self.depth[sy][sx] is None or d >= self.depth[sy][sx] - 1e-6:
+                    self.depth[sy][sx] = d
+                    self.px[sy][sx] = shade(c, light)
+
+    def bounds(self):
+        cells = [(x, y) for y in range(SIZE) for x in range(SIZE)
+                 if self.depth[y][x] is not None]
+        xs = [c[0] for c in cells]
+        ys = [c[1] for c in cells]
+        return min(xs), min(ys), max(xs), max(ys)
+
+    def rimmed(self):
+        """A dark rim round everything drawn, so it holds at 32px."""
+        out = [row[:] for row in self.px]
+        for y in range(SIZE):
+            for x in range(SIZE):
+                if self.depth[y][x] is None and any(
+                        0 <= y + dy < SIZE and 0 <= x + dx < SIZE
+                        and self.depth[y + dy][x + dx] is not None
+                        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1))):
+                    out[y][x] = RIM
+        return out
+
+
+def chest(sc, tex, at, open_deg):
+    """Vanilla's ChestModel in the cell whose corner is at: base 14x10x14,
+    lid 14x5x14 from y 9 hinged along its back top edge and lifted open_deg,
+    the latch 2x4x1 on the lid's front. Regions are the chest atlas's."""
+    X, Y, Z = at
+    o = (X + 1, Y, Z + 1)
+    sc.quad(add(o, (0, 10, 0)), (14, 0, 0), (0, 0, 14), tex, (28, 19, 14, 14), TOP)
+    sc.quad(add(o, (0, 10, 14)), (14, 0, 0), (0, -10, 0), tex, (14, 33, 14, 10), LEFT)
+    sc.quad(add(o, (14, 10, 14)), (0, 0, -14), (0, -10, 0), tex, (0, 33, 14, 10), RIGHT)
+
+    ang = math.radians(open_deg)
+    py, pz = Y + 9, Z + 1
+
+    def lift(p):
+        y, z = p[1] - py, p[2] - pz
+        c, s = math.cos(ang), math.sin(ang)
+        return (p[0], py + z * s + y * c, pz + z * c - y * s)
+
+    def face(o, u, v, rect, light):
+        a = lift(o)
+        sc.quad(a, sub(lift(add(o, u)), a), sub(lift(add(o, v)), a), tex, rect, light)
+
+    lo = (X + 1, Y + 9, Z + 1)
+    face(add(lo, (0, 5, 0)), (14, 0, 0), (0, 0, 14), (28, 0, 14, 14), TOP)
+    face(lo, (14, 0, 0), (0, 0, 14), (14, 0, 14, 14), 0.9)
+    face(add(lo, (0, 5, 14)), (14, 0, 0), (0, -5, 0), (14, 14, 14, 5), LEFT)
+    face(add(lo, (14, 5, 14)), (0, 0, -14), (0, -5, 0), (0, 14, 14, 5), RIGHT)
+    face(add(lo, (14, 5, 0)), (-14, 0, 0), (0, -5, 0), (42, 14, 14, 5), 0.7)
+    face(add(lo, (0, 5, 0)), (0, 0, 14), (0, -5, 0), (28, 14, 14, 5), 0.6)
+    k = (X + 7, Y + 7, Z + 15)
+    face(add(k, (0, 4, 1)), (2, 0, 0), (0, -4, 0), (1, 1, 2, 4), LEFT)
+    face(add(k, (2, 4, 1)), (0, 0, -1), (0, -4, 0), (3, 1, 1, 4), RIGHT)
+    face(add(k, (0, 4, 0)), (2, 0, 0), (0, 0, 1), (1, 0, 2, 1), TOP)
+
+
+CHESTS = (("red", (-18, 0, 0), 0), ("yellow", (0, 0, -18), 0),
+          ("light_blue", (4, 0, 4), 75))
+BUTTONS = ("icon_sort", "icon_in", "icon_out")
+
+
+def button(px, x0, y0, face, sprite):
+    """A 12-texel button: vanilla's button sprite cut down by its own
+    nine-slice corners, this mod's 10px icon on it."""
+    for y in range(12):
+        for x in range(12):
+            c = face[y if y < 6 else 20 - 12 + y][x if x < 6 else 200 - 12 + x]
+            if 1 <= x <= 10 and 1 <= y <= 10 and sprite[y - 1][x - 1][3] > 128:
+                c = sprite[y - 1][x - 1]
+            for yy in range(SCALE):
+                for xx in range(SCALE):
+                    px[y0 + y * SCALE + yy][x0 + x * SCALE + xx] = c
+
+
+def draw(ox, oy, dyes):
+    sc = Scene(ox, oy)
+    for name, at, ang in CHESTS:
+        chest(sc, dyes[name], at, ang)
+    return sc
+
+
 def build_icon():
-    """The red chest's front face, cut from this mod's own entity atlas, with
-    the four buttons the mod bolts onto every chest down its right side."""
-    atlas = own("entity/chest/red.png")
-    icon = [[BG for _ in range(16)] for _ in range(16)]
-    # Lid front: atlas (14,15)-(28,19); base front: (14,33)-(28,43)
-    for row, y in enumerate(range(15, 19)):
-        for col, x in enumerate(range(14, 28)):
-            icon[1 + row][col] = atlas[y][x]
-    for row, y in enumerate(range(33, 43)):
-        for col, x in enumerate(range(14, 28)):
-            icon[5 + row][col] = atlas[y][x]
-    # The latch, over the seam
-    for row, y in enumerate(range(1, 5)):
-        for col, x in enumerate(range(1, 3)):
-            icon[3 + row][6 + col] = atlas[y][x]
-    # Four buttons down the right-hand side
-    for i in range(4):
-        top = 1 + i * 4
-        for y in (top, top + 1):
-            for x in (14, 15):
-                icon[y][x] = BUTTON
-        icon[top + 1][14] = BUTTON_EDGE
-        icon[top + 1][15] = BUTTON_EDGE
-    return scale(icon, 8)
+    dyes = {name: own("entity/chest/%s.png" % name) for name, _, _ in CHESTS}
+    # Draw once to measure, then again centred under the button row.
+    x0, y0, x1, y1 = draw(64, 64, dyes).bounds()
+    sc = draw(64 + 64 - (x0 + x1) // 2, 64 + 64 - (y0 + y1) // 2 + 14, dyes)
+    px = sc.rimmed()
+    face = vanilla("gui/sprites/widget/button.png")
+    step = 14 * SCALE
+    left = 64 - (len(BUTTONS) * step - 2 * SCALE) // 2
+    for i, name in enumerate(BUTTONS):
+        button(px, left + i * step, 3, face, own("gui/sprites/%s.png" % name))
+    return px
 
 
 if __name__ == "__main__":
     icon = build_icon()
-    assert len(icon) == 128 and len(icon[0]) == 128, "mod menu icons are 128x128"
+    assert len(icon) == SIZE and len(icon[0]) == SIZE, "mod menu icons are 128x128"
     write_png(OUT, icon)
