@@ -3,7 +3,7 @@
 	"id": "chest-utils",
 	"version": "${version}",
 	"name": "Chest Utils",
-	"description": "Dyed chests, and sort, dump, top-up and empty buttons on every chest",
+	"description": "Chests you can dye and lock, with sort, dump, top-up and empty buttons on every one",
 	"authors": [
 		"justfatlard"
 	],
