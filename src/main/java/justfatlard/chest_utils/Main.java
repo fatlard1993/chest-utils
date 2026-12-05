@@ -18,13 +18,10 @@ public class Main implements ModInitializer {
 		// The chest under the crosshair is still under it with the menu open, so its lock's
 		// commands work as buttons; sharing asks who by face rather than for a name. The lock
 		// itself stays on the chest's own screen, where it was always put on.
-		// A Pandorical before 15.17 sends {players} as typed, so there sharing stays a command.
 		java.util.List<justfatlard.pandorical.api.ActionMenuApi.Button> buttons = new java.util.ArrayList<>();
 		buttons.add(justfatlard.pandorical.api.ActionMenuApi.Button.runs("minecraft:chest", "Who has it", "chest-lock list"));
-		if (PandoricalVersion.atLeast("15.17.0")) {
-			buttons.add(justfatlard.pandorical.api.ActionMenuApi.Button.runs("minecraft:player_head", "Share", "chest-lock share {players}"));
-			buttons.add(justfatlard.pandorical.api.ActionMenuApi.Button.runs("minecraft:skeleton_skull", "Unshare", "chest-lock unshare {players}"));
-		}
+		buttons.add(justfatlard.pandorical.api.ActionMenuApi.Button.runs("minecraft:player_head", "Share", "chest-lock share {players}"));
+		buttons.add(justfatlard.pandorical.api.ActionMenuApi.Button.runs("minecraft:skeleton_skull", "Unshare", "chest-lock unshare {players}"));
 		justfatlard.pandorical.api.PandoricalApi.actionMenus().suggestMenu(MOD_ID + ":chest", "Chest", buttons);
 		// Not the chest's: it says what the hotbar sort keeps in each slot, so it sits on the
 		// server's menu, wearing the star the hotbar's lock wears.
