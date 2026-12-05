@@ -17,6 +17,7 @@ For what the mod is and how it plays, see [README.md](README.md).
 | `block/DyedChests.java` | Which chests are painted what, and saying so to a client |
 | `block/DyeInteraction.java` | Sneak-dyeing a chest, and the dye back on repaint or break |
 | `block/ChestLocks.java` | Which chests are locked, by whom, public or not, and who they are shared with |
+| `block/WorkerLocks.java` | The locks held against another mod's workers, through Pandorical's work rights |
 | `mixin/ChestOpenMixin.java` | Opens our screen instead of the vanilla one for chests and barrels, or refuses a locked one |
 | `mixin/MinecartOpenMixin.java` | The same screen for chest minecarts and chest boats |
 | `integration/ChestLockTipRegistration.java` | The lock line on Block Tip's card, when Block Tip is installed |
