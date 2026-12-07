@@ -1,5 +1,6 @@
 {
   "demo": {
+    "guide": { "name": "Quartermaster", "disguise": "minecraft:villager" },
     "name": "Chest Utils",
     "icon": "minecraft:chest",
     "about": [
