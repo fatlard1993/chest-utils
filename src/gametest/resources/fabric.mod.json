@@ -9,6 +9,7 @@
 	"entrypoints": {
 		"fabric-client-gametest": [
 			"justfatlard.chest_utils.gametest.SmokeTest",
+			"justfatlard.chest_utils.gametest.LockedJukebox",
 			"justfatlard.chest_utils.gametest.Showcase"
 		]
 	},

@@ -20,6 +20,7 @@ For what the mod is and how it plays, see [README.md](README.md).
 | `block/WorkerLocks.java` | The locks held against another mod's workers, through Pandorical's work rights |
 | `mixin/ChestOpenMixin.java` | Opens our screen instead of the vanilla one for chests and barrels, or refuses a locked one |
 | `mixin/MinecartOpenMixin.java` | The same screen for chest minecarts and chest boats |
+| `mixin/JukeboxLockMixin.java` | Refuses a jukebox eject or insert to whoever the locked chest above it would refuse |
 | `integration/ChestLockTipRegistration.java` | The lock line on Block Tip's card, when Block Tip is installed |
 | `LockedChests.java` | The mods-menu list of a player's locked chests |
 | `ChestShareCommand.java` | `/chest-lock` |

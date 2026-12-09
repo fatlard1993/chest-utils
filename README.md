@@ -45,6 +45,8 @@ The mods menu lists every chest you have locked, in every dimension, with an unl
 
 Hoppers still work a locked chest: the lock is against players, and automation is the owner's own plumbing.
 
+A jukebox under a locked chest plays its discs as a playlist for anyone to hear, but only someone the chest would open for can eject a disc from it or put one in: otherwise every click would drop one of the chest's discs on its lid and pull out the next.
+
 A worker from another mod - a copper golem from [Copper Golem Workers](https://github.com/fatlard1993/copper-golem-workers), an NPC - is held to its owner's access, whether or not the owner is online: it opens and breaks what its owner could. A worker nobody owns opens only a public chest and breaks no locked one.
 
 Some places have no lock switch at all: another mod can say a chest there is not to be locked, as [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) does inside its arenas, where taking from the other team's chest is half the game. A lock put on before stays until its owner takes it off.
