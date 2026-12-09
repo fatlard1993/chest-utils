@@ -3,6 +3,9 @@
 		"A row of buttons on every chest, sort, dump, restock, take all, and sixteen colours of paint for a chest that is already standing."
 	],
 	"versions": {
+		"1.1.13": [
+			"Runs on Minecraft 26.4, and builds against Fabric API 0.169.2 and Loader 0.20.1, the suite's pin."
+		],
 		"1.1.12": [
 			"The demo's guide is Quartermaster as a villager, where npcd is installed."
 		],
