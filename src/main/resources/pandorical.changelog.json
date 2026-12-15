@@ -8,13 +8,12 @@
 			"A jukebox under a locked chest no longer lets anyone else eject the chest's discs or slip one in."
 		],
 		"1.1.13": [
-			"Runs on Minecraft 26.4, and builds against Fabric API 0.169.2 and Loader 0.20.1, the suite's pin."
+			"Runs on Minecraft 26.4."
 		],
 		"1.1.12": [
 			"The demo's guide is Quartermaster as a villager, where npcd is installed."
 		],
 		"1.1.11": [
-			"Builds against Fabric API 0.168.0 and Loader 0.20.1, the suite's pin.",
 			"The chest menu's share and unshare buttons no longer ask which pandorical is running, since every one this loads beside has them."
 		],
 		"1.1.10": [
@@ -27,14 +26,8 @@
 		"1.1.8": [
 			"Hotbar slots moves from the Chest menu to the server's menu: it explains the hotbar sort and has nothing to do with the chest."
 		],
-		"1.1.7": [
-			"Describes itself in one short line of what it adds."
-		],
 		"1.1.6": [
 			"A demo to play in PvP Dimensions' onboarding."
-		],
-		"1.1.5": [
-			"Drop changelog notes for changes nothing in the game shows."
 		],
 		"1.1.3": [
 			"Works with Pandorical as old as 15.13.0. Before 15.17 the Chest menu leaves out Share and Unshare: /chest-lock share and /chest-lock unshare still do it."
