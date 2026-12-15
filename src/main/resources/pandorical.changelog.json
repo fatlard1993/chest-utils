@@ -1,7 +1,7 @@
 {
 	"group": "Storage and crafting",
 	"overview": [
-		"Every chest gets a row of buttons: sort, dump, top up, empty. Another locks it to you, a sneaking click with a dye paints it, and sorting refills your hotbar, keeping your own layout if you lock the hotbar."
+		"Every chest gets a row of buttons: sort, dump, top up, empty, and search, which dims every slot that doesn't match. Another locks it to you, a sneaking click with a dye paints it, and sorting refills your hotbar, keeping your own layout if you lock the hotbar."
 	],
 	"versions": {
 		"1.1.14": [
