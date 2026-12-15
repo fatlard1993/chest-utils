@@ -109,6 +109,10 @@ No Chest Utils jar is needed on a client. A player needs Pandorical and nothing 
 
 Loot Ender's lockpicks leave the locks here alone unless its server config says otherwise: `pick_player_locks` is `never` by default.
 
+### Mods that do the same job
+
+Inventory Profiles Next and Inventory Sorter sort containers too. Each is listed as a conflict in this mod's manifest, so the loader says so at startup.
+
 ### Development
 
 Installing, building and the map of the source are in [DEVELOPMENT.md](DEVELOPMENT.md).

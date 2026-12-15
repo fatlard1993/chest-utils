@@ -21,6 +21,7 @@
 	"suggests": {
     "block-tip": "*"
   },
+  "conflicts": {"inventoryprofilesnext": "*", "inventorysorter": "*"},
   "depends": {
 		"fabricloader": ">=${loaderVersion}",
 		"fabric-api": "${fabricApiVersion}",
