@@ -11,7 +11,7 @@
 			"Runs on Minecraft 26.4."
 		],
 		"1.1.12": [
-			"The demo's guide is Quartermaster as a villager, where npcd is installed."
+			"Quartermaster, a villager, meets you in its demo."
 		],
 		"1.1.11": [
 			"The chest menu's share and unshare buttons no longer ask which pandorical is running, since every one this loads beside has them."
@@ -23,7 +23,7 @@
 			"Hotbar slots moves from the Chest menu to the server's menu: it explains the hotbar sort and has nothing to do with the chest."
 		],
 		"1.1.6": [
-			"A demo to play in PvP Dimensions' onboarding."
+			"A short demo to play, from Play demo on its page in the mod menu."
 		],
 		"1.1.2": [
 			"A Chest action menu for the chest you are looking at: who has it, and sharing with or taking back from players picked by face. Hotbar says what each slot is locked to."
