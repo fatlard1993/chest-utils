@@ -1,20 +1,14 @@
 # Chest Utils
 
-A Minecraft Fabric mod. Dyed chests, and the buttons a chest should always have had.
+Every chest gets a row of buttons: sort, dump, top up, empty. Another locks it to you, a sneaking click with a dye paints it, and sorting refills your hotbar, keeping your own layout if you lock the hotbar.
 
 ![A chest open on this mod's screen, its row of buttons along the top](screenshots/chest-buttons.png)
-
-## What This Mod Does
-
-Two things, both about the time spent moving items rather than the items themselves.
 
 **Every chest gets a row of buttons** beside its name: sort what is in it, dump your pack into it, top up only the stacks it already has, empty it into your pack, or top off your own part-used stacks from it. Barrels, chest minecarts and chest boats get the same row. Your own inventory screen gets a sort button too, because tidying your pack is wanted standing in a field and not only while looking into somebody's chest.
 
 **Chests can be painted.** Sixteen colours, applied with a dye you already have to a chest already placed. No recipe, no new item, no emptying and replacing the chest to recolour it.
 
 ## The Buttons
-
-Sorting follows the creative menu's own order, so a tidied pack reads the way the menu you already know does. One exception: the bow is lifted to the head of the tools, because Combat files it behind every sword, axe and trident, and a bow is something you reach for without looking.
 
 Solid arrows move everything. Outline arrows move only what the far side already has - the one you want when you are restocking a chest rather than dumping into it.
 
@@ -30,8 +24,6 @@ Solid arrows move everything. Outline arrows move only what the far side already
 Search takes the row's place with a field and a cross to bring the row back. Type, and every slot on the screen that does not match - chest, pack and hotbar alike - drops behind a dark veil, so what you are after is the thing still lit. A word matches an item's name or its id, so "log" finds Oak Log and "planks" finds every plank; more than one word has to match all of them. Items you move while searching are re-answered as they land.
 
 A loot chest is a chest you can only take from, so it gets the pair pointing the other way: **take all** and **top off**, filling your own part-used stacks from it. Sort and Dump would be two controls that visibly do nothing.
-
-The marks on the buttons are drawn pixel art, not font characters: at button size a unicode arrow is a one-pixel hairline, which reads as a web page next to vanilla's chunky widgets.
 
 Both screens also carry a sort button for your pack, on the line beside its "Inventory" label.
 
@@ -61,8 +53,7 @@ Look at the chest and use `/chest-lock`:
 | `/chest-lock unshare <player>` | Shut them out again |
 | `/chest-lock list` | Who can use this chest |
 
-The chest is the one under your crosshair, because that is how the lock went on in the first place
-- a button on the chest's own screen - and asking for coordinates to undo something you did by pointing at it is a different mod's idea of consistency.
+The chest is the one under your crosshair, the same way the lock went on.
 
 Look at a locked chest with [Block Tip](https://github.com/fatlard1993/block-tip) installed and it tells you whose it is before you try the lid - and whether it is one you can open. A lock that only announces itself by refusing you is an answer arriving after the question.
 
@@ -76,7 +67,7 @@ These come from Pandorical rather than this mod, so they work in any container s
 
 Sorting a pack is opinionated, so here is the opinion.
 
-**Order comes from the creative menu.** Not alphabetical, not by registry id - the same order the game already teaches you when you scroll a creative tab, taken from the tabs themselves at server start. Stone lands next to cobblestone because that is where the game has always put it. Ties fall back to the item's id, then to the larger stack.
+**Order comes from the creative menu.** Not alphabetical, not by registry id - the same order the game already teaches you when you scroll a creative tab, taken from the tabs themselves at server start. Stone lands next to cobblestone because that is where the game has always put it. Ties fall back to the item's id, then to the larger stack. One exception: the bow is lifted to the head of the tools, because Combat files it behind every sword, axe and trident, and a bow is something you reach for without looking.
 
 **The hotbar is not storage.** It is a set of controls: which key the pickaxe is under was decided once and is now reached for without looking. So sorting never files it away with the rows above; it either lays the hotbar out by a fixed rule or keeps the one you made, as the hotbar lock below decides. Either way it refills it - the half-empty stack of torches in slot three simply becomes a full one. Positions are yours; quantities are the chore.
 
@@ -106,18 +97,22 @@ The colour is drawn by Pandorical.
 
 Where [Loot Ender](https://github.com/fatlard1993/loot-ender) is installed, your private copy of a structure chest opens with the take-only buttons on it. Neither mod needs to know how the other builds a screen.
 
-Loot Ender's lockpicks leave the locks here alone unless its server config says otherwise: `pick_player_locks` is `never` by default.
+## For server owners
 
-## Pandorical
+### Pandorical
 
 Chest Utils runs server-side, and [Pandorical](https://github.com/fatlard1993/pandorical) is required: the server will not load this mod without it. Every screen, button, glyph and chest colour here is declared through Pandorical and drawn by it.
 
 No Chest Utils jar is needed on a client. A player needs Pandorical and nothing else; the wheel-and-drag container habits that used to ride in this jar are Pandorical's now, on its own settings page.
 
-## Development
+### Loot Ender's lockpicks
+
+Loot Ender's lockpicks leave the locks here alone unless its server config says otherwise: `pick_player_locks` is `never` by default.
+
+### Development
 
 Installing, building and the map of the source are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
-## License
+### License
 
 MIT, see [LICENSE](LICENSE).

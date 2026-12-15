@@ -1,6 +1,7 @@
 {
+	"group": "Storage and crafting",
 	"overview": [
-		"A row of buttons on every chest, sort, dump, restock, take all, and sixteen colours of paint for a chest that is already standing."
+		"Every chest gets a row of buttons: sort, dump, top up, empty. Another locks it to you, a sneaking click with a dye paints it, and sorting refills your hotbar, keeping your own layout if you lock the hotbar."
 	],
 	"versions": {
 		"1.1.14": [
