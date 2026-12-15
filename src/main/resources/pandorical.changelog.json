@@ -4,6 +4,11 @@
 		"Every chest gets a row of buttons: sort, dump, top up, empty, and search, which dims every slot that doesn't match. Another locks it to you, a sneaking click with a dye paints it, and sorting refills your hotbar, keeping your own layout if you lock the hotbar."
 	],
 	"versions": {
+		"1.1.15": [
+			"Names the mods that do the same job as conflicts, so the loader says so at startup, and the readme says why.",
+			"The magnifier swaps the button row for a search field, and every slot on the screen that does not match drops behind a dark veil.",
+			"Its commands say what they are for, on its page in the mod menu."
+		],
 		"1.1.14": [
 			"A jukebox under a locked chest no longer lets anyone else eject the chest's discs or slip one in."
 		],
