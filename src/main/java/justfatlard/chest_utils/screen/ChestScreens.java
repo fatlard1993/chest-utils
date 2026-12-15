@@ -267,8 +267,8 @@ public final class ChestScreens {
 
 		showLock(player, locking);
 		player.sendSystemMessage(Component.literal(locking
-			? "Hotbar locked - sorting keeps this arrangement and refills it"
-			: "Hotbar unlocked - sorting lays it out by the default rules"));
+			? "Hotbar locked: sorting keeps this arrangement and refills it"
+			: "Hotbar unlocked: sorting lays it out by the default rules"));
 	}
 
 	/** Put the right face on the switch. Called on a press, and again on every join. */
@@ -541,13 +541,13 @@ public final class ChestScreens {
 		String said;
 		if (was == null) {
 			locks.lock(player, state, target.pos());
-			said = "Locked - only you and ops can open or break this chest";
+			said = "Locked: only you and ops can open or break this chest";
 		} else if (!was.isPublic()) {
 			locks.publish(state, target.pos(), true);
-			said = "Public - anyone can use this chest, only you and ops can break or change it";
+			said = "Public: anyone can use this chest, only you and ops can break or change it";
 		} else {
 			locks.unlock(state, target.pos());
-			said = "Unlocked - anyone can use this chest again";
+			said = "Unlocked: anyone can use this chest again";
 		}
 
 		PandoricalApi.screens().update(player, target.screenId(), java.util.List.of(

@@ -133,9 +133,9 @@ public final class ChestShareCommand {
 		StringBuilder line = new StringBuilder(lock.isPublic() ? "Public, locked by " : "Locked by ")
 			.append(lock.ownerName());
 		if (lock.shared().isEmpty()) {
-			line.append(" - shared with nobody");
+			line.append(", shared with nobody");
 		} else {
-			line.append(" - shared with ");
+			line.append(", shared with ");
 			for (int i = 0; i < lock.shared().size(); i++) {
 				if (i > 0) line.append(", ");
 				line.append(lock.shared().get(i).name());

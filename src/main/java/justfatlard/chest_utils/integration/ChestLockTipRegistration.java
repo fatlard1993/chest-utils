@@ -26,19 +26,19 @@ public final class ChestLockTipRegistration {
 			// A public chest is everybody's to open, so the line only has to say whose it is.
 			if (lock.isPublic()) {
 				return lock.owner().equals(player.getUUID())
-					? "Public - yours"
-					: "Public - " + lock.ownerName() + "'s";
+					? "Public: yours"
+					: "Public: " + lock.ownerName() + "'s";
 			}
 
 			if (lock.owner().equals(player.getUUID())) {
 				return lock.shared().isEmpty()
-					? "Locked - yours"
-					: "Locked - yours, shared with " + names(lock);
+					? "Locked: yours"
+					: "Locked: yours, shared with " + names(lock);
 			}
 
 			// Named either way: the point of showing an owner is knowing who to go and ask.
 			return lock.allows(player.getUUID())
-				? "Locked by " + lock.ownerName() + " - shared with you"
+				? "Locked by " + lock.ownerName() + ", shared with you"
 				: "Locked by " + lock.ownerName();
 		});
 	}

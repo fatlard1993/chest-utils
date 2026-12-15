@@ -30,7 +30,7 @@ public final class HotbarCommand {
 		List<HotbarLocks.Lock> plan = HotbarLocks.get(player).of(player.getUUID());
 
 		if (plan.isEmpty()) {
-			return said(player, "Hotbar unlocked - sorting lays it out by the default rules."
+			return said(player, "Hotbar unlocked: sorting lays it out by the default rules."
 				+ " The star beside the hotbar locks it to what you have.");
 		}
 
