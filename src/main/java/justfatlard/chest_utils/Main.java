@@ -11,6 +11,8 @@ public class Main implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		justfatlard.pandorical.api.PandoricalApi.commandHelp().describe("/chest-lock", "Lock the chest you are looking at, and share it with other players or shut them out again");
+		justfatlard.pandorical.api.PandoricalApi.commandHelp().describe("/hotbar", "Says what each hotbar slot is held for");
 		ChestScreens.register();
 		HotbarCommand.register();
 		ChestShareCommand.register();
