@@ -16,10 +16,6 @@
 		"1.1.11": [
 			"The chest menu's share and unshare buttons no longer ask which pandorical is running, since every one this loads beside has them."
 		],
-		"1.1.10": [
-			"A mod menu icon: three chests in three dyes, the near one open, under the sort, dump and empty buttons.",
-			"The short description names the chest lock."
-		],
 		"1.1.9": [
 			"A locked chest holds against any mod's worker, such as a copper golem or an NPC, just as it holds against the worker's owner."
 		],
@@ -28,9 +24,6 @@
 		],
 		"1.1.6": [
 			"A demo to play in PvP Dimensions' onboarding."
-		],
-		"1.1.3": [
-			"Works with Pandorical as old as 15.13.0. Before 15.17 the Chest menu leaves out Share and Unshare: /chest-lock share and /chest-lock unshare still do it."
 		],
 		"1.1.2": [
 			"A Chest action menu for the chest you are looking at: who has it, and sharing with or taking back from players picked by face. Hotbar says what each slot is locked to."
