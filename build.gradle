@@ -120,3 +120,13 @@ publishing {
 	}
 	repositories {}
 }
+
+// Pandorical splits its environment source sets, so its client-only classes are not on the
+// classpath a plain project dependency provides; the tests read the inventory buttons as the
+// client holds them.
+evaluationDependsOn(':pandorical')
+def pandoricalClientClasses = project(':pandorical').sourceSets.client.output
+
+dependencies {
+	gametestCompileOnly(pandoricalClientClasses)
+}

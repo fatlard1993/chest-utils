@@ -134,6 +134,7 @@ public final class ChestScreens {
 		// margin, centred on that line. At twelve they clear the label and stop well above the
 		// crafting result slot below them.
 		slots.registerButton(me, "sort_inv", 156, 4, BUTTON_SIZE, ICON_SORT);
+		slots.nameButton(me, "sort_inv", "Sort your inventory");
 		slots.onButton(me, "sort_inv", justfatlard.chest_utils.action.PackSort::sort);
 
 		// Beside the hotbar, not beside the sort button. It is the hotbar's switch, and a control
@@ -142,6 +143,7 @@ public final class ChestScreens {
 		// columns - so it sits just off the right edge, level with the row.
 		slots.registerButton(me, "lock_hotbar", HOTBAR_BUTTON_X, HOTBAR_BUTTON_Y,
 			BUTTON_SIZE, ICON_HOTBAR_UNLOCKED);
+		slots.nameButton(me, "lock_hotbar", lockName(false));
 		slots.onButton(me, "lock_hotbar", ChestScreens::toggleLock);
 
 		var screens = PandoricalApi.screens();
@@ -271,11 +273,17 @@ public final class ChestScreens {
 			: "Hotbar unlocked: sorting lays it out by the default rules"));
 	}
 
-	/** Put the right face on the switch. Called on a press, and again on every join. */
+	/** Put the right face and name on the switch. Called on a press, and again on every join. */
 	public static void showLock(ServerPlayer player, boolean locked) {
-		PandoricalApi.playerInventory().setButtonGlyph(player,
-			Identifier.fromNamespaceAndPath("chest-utils", "chest-utils"), "lock_hotbar",
+		Identifier me = Identifier.fromNamespaceAndPath("chest-utils", "chest-utils");
+		PandoricalApi.playerInventory().setButtonGlyph(player, me, "lock_hotbar",
 			locked ? ICON_HOTBAR_LOCKED : ICON_HOTBAR_UNLOCKED);
+		PandoricalApi.playerInventory().setButtonName(player, me, "lock_hotbar", lockName(locked));
+	}
+
+	/** What the hotbar's switch is now, and what a press makes it, as the chest's lock says. */
+	private static String lockName(boolean locked) {
+		return locked ? "Hotbar locked: press to unlock" : "Hotbar unlocked: press to lock";
 	}
 
 	private enum Action { SORT, DUMP, TOP_UP, TOP_OFF, EMPTY, SORT_INVENTORY }
