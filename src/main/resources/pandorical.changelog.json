@@ -4,6 +4,10 @@
 		"Every chest gets a row of buttons: sort, dump, top up, empty, and search, which dims every slot that doesn't match. Another locks it to you, a sneaking click with a dye paints it, and sorting refills your hotbar, keeping your own layout if you lock the hotbar."
 	],
 	"versions": {
+		"1.1.16": [
+			"A locked chest in another world names it, as in the Nether, where it said in The nether.",
+			"Every button on a chest names itself, as a tooltip under the pointer and to the narrator when Tab lands on it, and the lock says what it is now and what a press makes it."
+		],
 		"1.1.15": [
 			"Names the mods that do the same job as conflicts, so the loader says so at startup, and the readme says why.",
 			"The magnifier swaps the button row for a search field, and every slot on the screen that does not match drops behind a dark veil.",
