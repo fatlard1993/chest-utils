@@ -28,7 +28,7 @@
 		"fabric-api": "${fabricApiVersion}",
 		"minecraft": "${minecraftDependency}",
 		"java": ">=25",
-		"pandorical": ">=15.43.0"
+		"pandorical": ">=15.49.6"
 	},
 	"mixins": [
 		"chest-utils.mixins.json"

@@ -70,8 +70,7 @@ final class LockedChests {
 	private static String label(ServerLevel level, BlockPos pos, ChestLocks.Lock lock) {
 		String where = pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
 		if (level.dimension() != Level.OVERWORLD) {
-			String name = level.dimension().identifier().getPath().replace('_', ' ');
-			where += " in " + Character.toUpperCase(name.charAt(0)) + name.substring(1);
+			where += " in " + justfatlard.pandorical.api.WorldNames.plain(level.dimension());
 		}
 		if (lock.isPublic()) return where + "  (public)";
 		if (!lock.shared().isEmpty()) return where + "  (shared with " + lock.shared().size() + ")";
