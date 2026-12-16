@@ -27,6 +27,8 @@ A loot chest is a chest you can only take from, so it gets the pair pointing the
 
 Both screens also carry a sort button for your pack, on the line beside its "Inventory" label.
 
+Every button on a chest says what it does: rest the pointer on it for its name, or walk the row with Tab and press with Enter or Space, and the narrator reads each name as you land on it. The lock's name says what it is now and what a press makes it.
+
 ## The Lock
 
 The button beside a chest's name locks it: a locked chest can only be opened, broken or painted by whoever locked it, or an op. Barrels lock the same way; chest minecarts, chest boats and loot copies have no lock button. No key item, no configuration: locking is a claim, sized for a server where the threat model is housemates. A double chest locks as a whole (including a chest placed against a locked single later), and anyone refused is told whose lock it is.

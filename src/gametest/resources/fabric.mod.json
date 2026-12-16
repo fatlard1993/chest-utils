@@ -11,6 +11,7 @@
 			"justfatlard.chest_utils.gametest.SmokeTest",
 			"justfatlard.chest_utils.gametest.LockedJukebox",
 			"justfatlard.chest_utils.gametest.SortIsHeard",
+			"justfatlard.chest_utils.gametest.ChestButtonsByKeyboard",
 			"justfatlard.chest_utils.gametest.Showcase",
 			"justfatlard.chest_utils.LockedChestsElsewhere"
 		]

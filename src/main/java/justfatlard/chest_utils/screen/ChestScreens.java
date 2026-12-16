@@ -362,6 +362,20 @@ public final class ChestScreens {
 	private static final String ICON_SEARCH = "chest-utils:icon_search";
 	private static final String ICON_CLOSE = "chest-utils:icon_close";
 
+	/**
+	 * What each button is called, shown as its tooltip and read by the narrator when the keyboard
+	 * lands on it. Named for the README's table, so the page and the game call a button the same.
+	 */
+	private static final String NAME_SORT = "Sort the chest";
+	private static final String NAME_DUMP = "Dump your pack into the chest";
+	private static final String NAME_TOP_UP = "Top up the chest's stacks from your pack";
+	private static final String NAME_EMPTY = "Empty the chest into your pack";
+	private static final String NAME_TOP_OFF = "Top off your stacks from the chest";
+	private static final String NAME_TAKE_ALL = "Take all";
+	private static final String NAME_SORT_INVENTORY = "Sort your inventory";
+	private static final String NAME_SEARCH = "Search";
+	private static final String NAME_CLOSE = "Close the search";
+
 	private static final String SEARCH = "search";
 	private static final String SEARCH_BOX = "search_box";
 	private static final String SEARCH_CLOSE = "search_close";
@@ -409,19 +423,24 @@ public final class ChestScreens {
 	 * from the label because the label is the part whose width nobody controls: a chest somebody
 	 * named gets a longer title, and a row anchored to the margin simply meets it later.
 	 *
+	 * <p>Each button is named as well as drawn: the name is its tooltip, and the narrator reads it
+	 * when the keyboard lands on the button, since a picture alone says nothing out loud.
+	 *
 	 * @param textY the y the header text was drawn at
+	 * @param buttons id, icon and name, three to a button
 	 */
-	private static List<String> buttonRow(ScreenBuilder screen, int textY, String... idsAndIcons) {
+	private static List<String> buttonRow(ScreenBuilder screen, int textY, String... buttons) {
 		// Twelve pixels against nine of text: half the difference puts one on the other's centre.
 		int y = textY - (BUTTON_SIZE - TEXT_HEIGHT) / 2;
 		int x = BUTTON_RIGHT - BUTTON_SIZE;
 		List<String> ids = new ArrayList<>();
 
-		for (int i = 0; i < idsAndIcons.length; i += 2) {
+		for (int i = 0; i < buttons.length; i += 3) {
 			Map<String, String> props = new LinkedHashMap<>();
-			props.put(ComponentType.PROP_ICON, idsAndIcons[i + 1]);
-			screen.button(idsAndIcons[i], x, y, BUTTON_SIZE, BUTTON_SIZE, props);
-			ids.add(idsAndIcons[i]);
+			props.put(ComponentType.PROP_ICON, buttons[i + 1]);
+			props.put(ComponentType.PROP_TOOLTIP, buttons[i + 2]);
+			screen.button(buttons[i], x, y, BUTTON_SIZE, BUTTON_SIZE, props);
+			ids.add(buttons[i]);
 			x -= BUTTON_SIZE + BUTTON_GAP;
 		}
 		return ids;
@@ -441,6 +460,7 @@ public final class ChestScreens {
 
 		Map<String, String> close = new LinkedHashMap<>();
 		close.put(ComponentType.PROP_ICON, ICON_CLOSE);
+		close.put(ComponentType.PROP_TOOLTIP, NAME_CLOSE);
 		close.put(ComponentType.PROP_VISIBLE, "false");
 		screen.button(SEARCH_CLOSE, closeX, y, BUTTON_SIZE, BUTTON_SIZE, close);
 
@@ -488,28 +508,29 @@ public final class ChestScreens {
 		if (lockHere) {
 			lockable.put(player, new LockTarget(level, pos, screen.screenId()));
 			row = buttonRow(screen, TITLE_Y,
-				SEARCH, ICON_SEARCH,
-				"top_off", ICON_MATCH_OUT,
-				"empty", ICON_ALL_OUT,
-				"topup", ICON_MATCH_IN,
-				"dump", ICON_ALL_IN,
-				"sort", ICON_SORT,
-				"lock", lockIcon(justfatlard.chest_utils.block.ChestLocks.get(level).lockAt(pos)));
+				SEARCH, ICON_SEARCH, NAME_SEARCH,
+				"top_off", ICON_MATCH_OUT, NAME_TOP_OFF,
+				"empty", ICON_ALL_OUT, NAME_EMPTY,
+				"topup", ICON_MATCH_IN, NAME_TOP_UP,
+				"dump", ICON_ALL_IN, NAME_DUMP,
+				"sort", ICON_SORT, NAME_SORT,
+				"lock", lockIcon(justfatlard.chest_utils.block.ChestLocks.get(level).lockAt(pos)),
+					lockName(justfatlard.chest_utils.block.ChestLocks.get(level).lockAt(pos)));
 		} else {
 			lockable.remove(player);
 			row = buttonRow(screen, TITLE_Y,
-				SEARCH, ICON_SEARCH,
-				"top_off", ICON_MATCH_OUT,
-				"empty", ICON_ALL_OUT,
-				"topup", ICON_MATCH_IN,
-				"dump", ICON_ALL_IN,
-				"sort", ICON_SORT);
+				SEARCH, ICON_SEARCH, NAME_SEARCH,
+				"top_off", ICON_MATCH_OUT, NAME_TOP_OFF,
+				"empty", ICON_ALL_OUT, NAME_EMPTY,
+				"topup", ICON_MATCH_IN, NAME_TOP_UP,
+				"dump", ICON_ALL_IN, NAME_DUMP,
+				"sort", ICON_SORT, NAME_SORT);
 		}
 		searchRow(screen, TITLE_Y);
 		searches.put(player, new Search(screen.screenId(), row));
 
 		// Beside "Inventory": the one thing that acts on the pack.
-		buttonRow(screen, packY - LABEL_GAP, "sort_inv", ICON_SORT);
+		buttonRow(screen, packY - LABEL_GAP, "sort_inv", ICON_SORT, NAME_SORT_INVENTORY);
 
 		PandoricalApi.screens().openContainer(player, screen.build(), container, Set.of());
 	}
@@ -553,6 +574,7 @@ public final class ChestScreens {
 		PandoricalApi.screens().update(player, target.screenId(), java.util.List.of(
 			new justfatlard.pandorical.api.ComponentUpdateBuilder("lock")
 				.prop(ComponentType.PROP_ICON, lockIcon(locks.lockAt(target.pos())))
+				.prop(ComponentType.PROP_TOOLTIP, lockName(locks.lockAt(target.pos())))
 				.build()));
 		player.sendOverlayMessage(Component.literal(said));
 	}
@@ -560,6 +582,12 @@ public final class ChestScreens {
 	private static String lockIcon(justfatlard.chest_utils.block.ChestLocks.Lock lock) {
 		if (lock == null) return ICON_CHEST_UNLOCKED;
 		return lock.isPublic() ? ICON_CHEST_PUBLIC : ICON_CHEST_LOCKED;
+	}
+
+	/** What the switch is now, then what a press makes it, as the padlock only shows the first. */
+	private static String lockName(justfatlard.chest_utils.block.ChestLocks.Lock lock) {
+		if (lock == null) return "Unlocked: press to lock";
+		return lock.isPublic() ? "Public: press to unlock" : "Locked: press to make public";
 	}
 
 	/**
@@ -576,13 +604,13 @@ public final class ChestScreens {
 		int packY = layout(screen, title, rows);
 
 		List<String> row = buttonRow(screen, TITLE_Y,
-			SEARCH, ICON_SEARCH,
-			"top_off", ICON_MATCH_OUT,
-			"take_all", ICON_ALL_OUT);
+			SEARCH, ICON_SEARCH, NAME_SEARCH,
+			"top_off", ICON_MATCH_OUT, NAME_TOP_OFF,
+			"take_all", ICON_ALL_OUT, NAME_TAKE_ALL);
 		searchRow(screen, TITLE_Y);
 		searches.put(player, new Search(screen.screenId(), row));
 
-		buttonRow(screen, packY - LABEL_GAP, "sort_inv", ICON_SORT);
+		buttonRow(screen, packY - LABEL_GAP, "sort_inv", ICON_SORT, NAME_SORT_INVENTORY);
 
 		PandoricalApi.screens().openContainer(player, screen.build(), container, Set.of());
 	}
