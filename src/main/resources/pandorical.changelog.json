@@ -4,6 +4,9 @@
 		"Every chest gets a row of buttons: sort, dump, top up, empty, and search, which dims every slot that doesn't match. Another locks it to you, a sneaking click with a dye paints it, and sorting refills your hotbar, keeping your own layout if you lock the hotbar."
 	],
 	"versions": {
+		"1.1.17": [
+			"The sort and hotbar-lock buttons on your inventory have names, shown under the pointer and read by the narrator when Tab lands on them, and the lock's says what it is now and what a press makes it."
+		],
 		"1.1.16": [
 			"A locked chest in another world names it, as in the Nether, where it said in The nether.",
 			"Every button on a chest names itself, as a tooltip under the pointer and to the narrator when Tab lands on it, and the lock says what it is now and what a press makes it."
