@@ -1,5 +1,7 @@
 # Chest Utils
 
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/chest-utils"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+
 Every chest gets a row of buttons: sort, dump, top up, empty. Another locks it to you, a sneaking click with a dye paints it, and sorting refills your hotbar, keeping your own layout if you lock the hotbar.
 
 ![A chest open on this mod's screen, its row of buttons along the top](screenshots/chest-buttons.png)
