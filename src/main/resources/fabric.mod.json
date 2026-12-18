@@ -20,7 +20,8 @@
 		]
 	},
 	"suggests": {
-    "block-tip": "*"
+    "block-tip": "*",
+    "loot-ender": "*"
   },
   "conflicts": {"inventoryprofilesnext": "*", "inventorysorter": "*"},
   "depends": {
