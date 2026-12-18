@@ -10,7 +10,7 @@ Every chest gets a row of buttons: sort, dump, top up, empty. Another locks it t
 
 **Chests can be painted.** Sixteen colours, applied with a dye you already have to a chest already placed. No recipe, no new item, no emptying and replacing the chest to recolour it.
 
-## The Buttons
+## The buttons
 
 Solid arrows move everything. Outline arrows move only what the far side already has: the one you want when you are restocking a chest rather than dumping into it.
 
@@ -31,7 +31,7 @@ Both screens also carry a sort button for your pack, on the line beside its "Inv
 
 Every button on a chest says what it does: rest the pointer on it for its name, or walk the row with Tab and press with Enter or Space, and the narrator reads each name as you land on it. The lock's name says what it is now and what a press makes it.
 
-## The Lock
+## The lock
 
 The button beside a chest's name locks it: a locked chest can only be opened, broken or painted by whoever locked it, or an op. Barrels lock the same way; chest minecarts, chest boats and loot copies have no lock button. No key item, no configuration: locking is a claim, sized for a server where the threat model is housemates. A double chest locks as a whole (including a chest placed against a locked single later), and anyone refused is told whose lock it is.
 
@@ -63,7 +63,7 @@ Look at a locked chest with [Block Tip](https://github.com/fatlard1993/block-tip
 
 Only the owner (or an op) changes the list; anyone who can open the chest can ask who else can. Somebody let in gets the owner's access, breaking included: they can empty it by opening it anyway, so withholding the pickaxe would protect nothing. Unlocking and re-locking starts the list empty.
 
-## Drag And Scroll
+## Drag and scroll
 
 These come from Pandorical rather than this mod, so they work in any container screen on a Pandorical client. Drag across slots with an empty hand to send every stack you cross to the other side; drag with the right button to send one item from each. Scroll over a stack to send one item across: up from your pack, down from the chest. Neither leaves anything on the cursor when you close the screen. They are switched off from Pandorical's own settings page ("Wheel and drag move items").
 
@@ -75,7 +75,7 @@ Sorting a pack is opinionated, so here is the opinion.
 
 **The hotbar is not storage.** It is a set of controls: which key the pickaxe is under was decided once and is now reached for without looking. So sorting never files it away with the rows above; it either lays the hotbar out by a fixed rule or keeps the one you made, as the hotbar lock below decides. Either way it refills it: the half-empty stack of torches in slot three simply becomes a full one. Positions are yours; quantities are the chore.
 
-## The Hotbar Lock
+## The hotbar lock
 
 Just off the right edge of your own inventory screen, level with the hotbar, is a star, and it is a switch. It says which of two things sorting does to your hotbar. The same switch is "Hotbar lock" in the mods menu, off to begin with.
 
@@ -89,7 +89,7 @@ Nothing is ever moved *out* of a locked hotbar, and armour and offhand are never
 
 `/hotbar` says what each slot is currently held for.
 
-## Painting A Chest
+## Painting a chest
 
 Sneak and right-click a placed chest with any of the sixteen dyes; an ordinary right-click still opens it. One dye per coat; painting a chest the colour it already is does nothing and keeps the dye. Repainting gives the old dye back, so a recolour costs one dye and not two. A locked chest only takes paint from somebody who could break it.
 
@@ -105,9 +105,9 @@ Where [Loot Ender](https://github.com/fatlard1993/loot-ender) is installed, your
 
 ### Pandorical
 
-Chest Utils runs server-side, and [Pandorical](https://github.com/fatlard1993/pandorical) is required: the server will not load this mod without it. Every screen, button, glyph and chest colour here is declared through Pandorical and drawn by it.
+Chest Utils runs server-side, with [Fabric API](https://modrinth.com/mod/fabric-api) and [Pandorical](https://github.com/fatlard1993/pandorical) beside it: the server will not load this mod without them. Every screen, button, glyph and chest colour here is declared through Pandorical and drawn by it.
 
-No Chest Utils jar is needed on a client. A player needs Pandorical and nothing else; the wheel-and-drag container habits that used to ride in this jar are Pandorical's now, on its own settings page.
+No Chest Utils jar is needed on a client. A player needs Pandorical and nothing else.
 
 ### Loot Ender's lockpicks
 
