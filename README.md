@@ -4,7 +4,7 @@
 
 Every chest gets a row of buttons: sort, dump, top up, empty. Another locks it to you, a sneaking click with a dye paints it, and sorting refills your hotbar, keeping your own layout if you lock the hotbar.
 
-![A chest open on this mod's screen, its row of buttons along the top](screenshots/chest-buttons.png)
+![A chest open on this mod's screen, its row of buttons along the top](screenshots/chest-buttons.jpg)
 
 **Every chest gets a row of buttons** beside its name: sort what is in it, dump your pack into it, top up only the stacks it already has, empty it into your pack, or top off your own part-used stacks from it. Barrels, chest minecarts and chest boats get the same row. Your own inventory screen gets a sort button too, because tidying your pack is wanted standing in a field and not only while looking into somebody's chest.
 
