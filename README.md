@@ -36,6 +36,7 @@ Solid arrows move everything. Outline arrows move only what the far side already
 - [The lock](docs/lock.md): private and public locks, hoppers, jukeboxes, other mods' workers, places with no lock, and sharing one with `/chest-lock`.
 - [Sorting and the hotbar lock](docs/sorting.md): the order a sort follows, and what the hotbar lock does locked and unlocked.
 - [Painting a chest](docs/painting.md): dyes, repainting, and why colour belongs to the placed chest.
+- [With other mods](docs/other-mods.md): what Loot Ender, Shulker Browser, Dead Heads, Big Boats, Copper Golem Workers, PvP Dimensions, Learning Blocks and Block Tip do with chests here.
 
 ## For server owners
 
