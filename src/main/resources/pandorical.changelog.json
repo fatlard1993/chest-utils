@@ -5,8 +5,7 @@
 	],
 	"versions": {
 		"1.1.18": [
-			"Suggests loot ender, whose private loot chests open with the take-only buttons.",
-			"The readme shows the mod at work in pictures that each earn their place, cropped to their subject and no heavier than a readme needs."
+			"Suggests loot ender, whose private loot chests open with the take-only buttons."
 		],
 		"1.1.17": [
 			"The sort and hotbar-lock buttons on your inventory have names, shown under the pointer and read by the narrator when Tab lands on them, and the lock's says what it is now and what a press makes it."
