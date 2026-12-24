@@ -44,7 +44,7 @@ public final class PaintedChestsAtChristmas implements FabricClientGameTest {
 					BlockPos at = corner.offset(dye.ordinal() % 4 * 4, 0, row * 2);
 					for (int x = 0; x < 3; x++) {
 						var chest = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.SOUTH);
-						if (x > 0) chest = chest.setValue(ChestBlock.TYPE, x == 1 ? ChestType.LEFT : ChestType.RIGHT);
+						if (x > 0) chest = chest.setValue(ChestBlock.TYPE, x == 1 ? ChestType.RIGHT : ChestType.LEFT);
 						s.overworld().setBlock(at.offset(x, 0, 0), chest, 18);
 						DyedChests.get(s.overworld()).paint(s.overworld(), at.offset(x, 0, 0), dye.getName());
 					}
