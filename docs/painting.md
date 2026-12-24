@@ -4,4 +4,6 @@ Sneak and right-click a placed chest with any of the sixteen dyes; an ordinary r
 
 **Colour belongs to the placed chest, not to an item.** Break a painted chest and the dye comes back to you along with a plain chest, so there is no such thing as a coloured chest in your inventory and no sixteen extra items to carry.
 
+**At Christmas a painted chest is wrapped in its own colour.** On the days the game wraps its own chests, December 24 to 26, each painted chest becomes a present in paper of its dye, ribbon and all, and goes back to plain paint afterwards. The date is the server's.
+
 The colour is drawn by Pandorical.

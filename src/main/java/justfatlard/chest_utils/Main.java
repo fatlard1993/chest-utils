@@ -40,6 +40,13 @@ public class Main implements ModInitializer {
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(
 			justfatlard.chest_utils.action.ItemOrder::build);
 
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(
+			justfatlard.chest_utils.block.DyedChests::keepSeason);
+		// Again as it runs, for a server still up when the date turns.
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (server.getTickCount() % 100 == 0) justfatlard.chest_utils.block.DyedChests.keepSeason(server);
+		});
+
 		net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register(
 			justfatlard.chest_utils.block.DyeInteraction::onUse);
 

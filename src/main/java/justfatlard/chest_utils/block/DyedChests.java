@@ -9,8 +9,10 @@ import java.util.Map;
 import justfatlard.pandorical.api.PandoricalApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.SpecialDates;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -44,15 +46,31 @@ public final class DyedChests extends SavedData {
 	private static final SavedDataType<DyedChests> TYPE = new SavedDataType<>(
 		Identifier.parse(STORAGE_KEY), DyedChests::new, CODEC, DataFixTypes.LEVEL);
 
+	private static boolean christmas;
+
 	private final Map<Long, String> painted = new HashMap<>();
 
 	public static DyedChests get(ServerLevel level) {
 		return level.getDataStorage().computeIfAbsent(TYPE);
 	}
 
-	/** The sprite id for a colour, in the form the chest atlas names its own. */
+	/** The sprite id for a colour today, in the form the chest atlas names its own. */
 	public static Identifier texture(String colour) {
-		return Identifier.fromNamespaceAndPath("chest-utils", "entity/chest/" + colour);
+		return Identifier.fromNamespaceAndPath("chest-utils",
+			"entity/chest/" + colour + (christmas ? "_christmas" : ""));
+	}
+
+	/** Wrap or unwrap every painted chest on the days vanilla does its own. */
+	public static void keepSeason(MinecraftServer server) {
+		boolean today = SpecialDates.isExtendedChristmas();
+		if (today != christmas) dress(server, today);
+	}
+
+	public static void dress(MinecraftServer server, boolean forChristmas) {
+		christmas = forChristmas;
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			get(player.level()).restate(player);
+		}
 	}
 
 	public String colourAt(BlockPos pos) {

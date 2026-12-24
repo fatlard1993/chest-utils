@@ -14,7 +14,8 @@
 			"justfatlard.chest_utils.gametest.ChestButtonsByKeyboard",
 			"justfatlard.chest_utils.gametest.Showcase",
 			"justfatlard.chest_utils.LockedChestsElsewhere",
-			"justfatlard.chest_utils.gametest.InventoryButtonsNamed"
+			"justfatlard.chest_utils.gametest.InventoryButtonsNamed",
+			"justfatlard.chest_utils.gametest.PaintedChestsAtChristmas"
 		]
 	},
 	"depends": {

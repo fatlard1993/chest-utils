@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate the dyed chest textures: vanilla's chest, tinted sixteen ways.
+"""Generate the dyed chest textures: vanilla's chest, tinted sixteen ways, plain and at Christmas.
 
-Reads the three vanilla chest textures out of the Minecraft jar and writes a tinted
-copy of each per dye colour, into assets/chest-utils/textures/entity/chest/.
+Reads vanilla's plain and Christmas chest textures out of the Minecraft jar and writes a
+tinted copy of each per dye colour, into assets/chest-utils/textures/entity/chest/.
 
 The tint multiplies rather than replaces, so the plank grain, the shadow under the
 lid and the dark of the keyhole all survive it: a red chest reads as a chest that has
@@ -179,6 +179,45 @@ def tint(rows, colour):
     return out
 
 
+# A ribbon close to its paper's own colour disappears, so these are tied in red instead.
+RED_RIBBON = {"white", "yellow"}
+RIBBON_RED = (0xC8, 0x1E, 0x1E)
+
+# Vanilla's lid is over twice as bright as its base; eased, both read as the one dye.
+WRAP_HIGHLIGHT_EASE = 0.4
+
+
+def wrap(rows, name):
+    """Vanilla's Christmas chest with its paper in the dye's colour, trees and all."""
+    # Vanilla wraps a single chest in red and a double in green.
+    pixels = [p for row in rows for p in row if p[3]]
+    double = sum(g > 1.2 * r for r, g, b, a in pixels) > len(pixels) / 2
+
+    def paper(r, g, b):
+        return g > 1.2 * r if double else r > 2 * g
+
+    lumas = [luma(r, g, b) for r, g, b, a in pixels if paper(r, g, b)]
+    mean = sum(lumas) / len(lumas)
+
+    out = []
+    for row in rows:
+        line = []
+        for r, g, b, a in row:
+            ribbon = r >= g > 0.7 * r
+            if a and paper(r, g, b):
+                target, shade = DYES[name], luma(r, g, b) / mean
+                if shade > 1.0:
+                    shade = 1.0 + (shade - 1.0) * WRAP_HIGHLIGHT_EASE
+            elif a and ribbon and r > 0 and name in RED_RIBBON:
+                target, shade = RIBBON_RED, luma(r, g, b) / 220
+            else:
+                line.append((r, g, b, a))
+                continue
+            line.append(tuple(min(255, int(c * shade)) for c in target) + (a,))
+        out.append(line)
+    return out
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     written = 0
@@ -191,6 +230,12 @@ def main():
             for name, colour in DYES.items():
                 suffix = part.replace("normal", "")
                 write_png(os.path.join(OUT, f"{name}{suffix}.png"), tint(rows, colour))
+                written += 1
+
+        for part in ("christmas", "christmas_left", "christmas_right"):
+            _, _, rows = read_png(jar.read(f"assets/minecraft/textures/entity/chest/{part}.png"))
+            for name in DYES:
+                write_png(os.path.join(OUT, f"{name}_{part}.png"), wrap(rows, name))
                 written += 1
 
     print(f"wrote {written} textures to {os.path.relpath(OUT, HERE)}")
