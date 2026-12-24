@@ -4,8 +4,13 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import justfatlard.pandorical.api.PandoricalApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -13,12 +18,17 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.SpecialDates;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.block.CopperChestBlock;
+import net.minecraft.world.level.block.TrappedChestBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
- * Which chests have been painted, and what the client should draw them as.
+ * Which chests have been painted or given a pattern, and what the client should draw them as.
  *
  * <p>A dyed chest is an ordinary chest that has been told to draw itself differently: no new
  * block, no new item, nothing to break into or lose in a hopper. It keeps its contents through
@@ -33,11 +43,62 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 public final class DyedChests extends SavedData {
 	private static final String STORAGE_KEY = "chest-utils:dyed";
 
-	private record Entry(long pos, String colour) {
+	/** Which look a chest keeps: the one the date gives it, or one of the two for good. */
+	public enum Pattern implements StringRepresentable {
+		AUTO, CHRISTMAS, NORMAL;
+
+		static final Codec<Pattern> CODEC = StringRepresentable.fromEnum(Pattern::values);
+
+		public Pattern next() {
+			return values()[(ordinal() + 1) % values().length];
+		}
+
+		@Override
+		public String getSerializedName() {
+			return name().toLowerCase(Locale.ROOT);
+		}
+	}
+
+	/**
+	 * A chest's paint, if any, and its pattern. {@code bare} is the vanilla texture it wears
+	 * unpainted and unwrapped, kept because restating must not load a chunk to ask the block.
+	 */
+	private record Look(Optional<String> colour, Pattern pattern, Optional<Identifier> bare) {
+		static final Look VANILLA = new Look(Optional.empty(), Pattern.AUTO, Optional.empty());
+
+		/** What to draw over the chest, or null to leave it to the client. */
+		Identifier texture() {
+			boolean wrapped = this.pattern == Pattern.CHRISTMAS || this.pattern == Pattern.AUTO && christmas;
+			if (this.colour.isPresent()) return DyedChests.texture(this.colour.get(), wrapped);
+			return switch (this.pattern) {
+				case AUTO -> null;
+				case CHRISTMAS -> WRAPPED;
+				case NORMAL -> this.bare.orElse(null);
+			};
+		}
+	}
+
+	private record Entry(long pos, Look look) {
 		static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.LONG.fieldOf("pos").forGetter(Entry::pos),
-			Codec.STRING.fieldOf("colour").forGetter(Entry::colour)
-		).apply(instance, Entry::new));
+			Codec.STRING.optionalFieldOf("colour").forGetter(entry -> entry.look().colour()),
+			Pattern.CODEC.optionalFieldOf("pattern", Pattern.AUTO).forGetter(entry -> entry.look().pattern()),
+			Identifier.CODEC.optionalFieldOf("bare").forGetter(entry -> entry.look().bare())
+		).apply(instance, (pos, colour, pattern, bare) -> new Entry(pos, new Look(colour, pattern, bare))));
+	}
+
+	private static final Identifier WRAPPED = Identifier.withDefaultNamespace("entity/chest/christmas");
+	private static final Identifier PLAIN = Identifier.withDefaultNamespace("entity/chest/normal");
+	private static final Identifier TRAPPED = Identifier.withDefaultNamespace("entity/chest/trapped");
+
+	/** Every texture this mod draws with. */
+	private static final Set<Identifier> TEXTURES = new LinkedHashSet<>(List.of(WRAPPED, PLAIN, TRAPPED));
+
+	static {
+		for (DyeColor dye : DyeColor.values()) {
+			TEXTURES.add(texture(dye.getName(), false));
+			TEXTURES.add(texture(dye.getName(), true));
+		}
 	}
 
 	public static final Codec<DyedChests> CODEC = Entry.CODEC.listOf()
@@ -48,19 +109,19 @@ public final class DyedChests extends SavedData {
 
 	private static boolean christmas;
 
-	private final Map<Long, String> painted = new HashMap<>();
+	private final Map<Long, Look> looks = new HashMap<>();
 
 	public static DyedChests get(ServerLevel level) {
 		return level.getDataStorage().computeIfAbsent(TYPE);
 	}
 
-	/** The sprite id for a colour today, in the form the chest atlas names its own. */
-	public static Identifier texture(String colour) {
+	/** The sprite id for a colour, in the form the chest atlas names its own. */
+	private static Identifier texture(String colour, boolean wrapped) {
 		return Identifier.fromNamespaceAndPath("chest-utils",
-			"entity/chest/" + colour + (christmas ? "_christmas" : ""));
+			"entity/chest/" + colour + (wrapped ? "_christmas" : ""));
 	}
 
-	/** Wrap or unwrap every painted chest on the days vanilla does its own. */
+	/** Wrap or unwrap every painted chest left to the date, on the days vanilla does its own. */
 	public static void keepSeason(MinecraftServer server) {
 		boolean today = SpecialDates.isExtendedChristmas();
 		if (today != christmas) dress(server, today);
@@ -73,22 +134,48 @@ public final class DyedChests extends SavedData {
 		}
 	}
 
-	public String colourAt(BlockPos pos) {
-		return this.painted.get(pos.asLong());
+	private Look lookAt(BlockPos pos) {
+		return this.looks.getOrDefault(pos.asLong(), Look.VANILLA);
 	}
 
-	/** Paint one, and show everybody who is near enough to see it. */
+	public String colourAt(BlockPos pos) {
+		return lookAt(pos).colour().orElse(null);
+	}
+
+	public Pattern patternAt(BlockPos pos) {
+		return lookAt(pos).pattern();
+	}
+
 	public void paint(ServerLevel level, BlockPos pos, String colour) {
-		this.painted.put(pos.asLong(), colour);
+		Look was = lookAt(pos);
+		wear(level, pos, new Look(Optional.of(colour), was.pattern(), was.bare()));
+	}
+
+	/** Set the whole chest's pattern, both halves of a double. */
+	public void pattern(ServerLevel level, BlockState state, BlockPos pos, Pattern pattern) {
+		// Copper has no wrapping of vanilla's to be kept from, so its own look needs nothing drawn.
+		Optional<Identifier> bare = state.getBlock() instanceof CopperChestBlock ? Optional.empty()
+			: Optional.of(state.getBlock() instanceof TrappedChestBlock ? TRAPPED : PLAIN);
+		for (BlockPos half : ChestLocks.halvesOf(state, pos)) {
+			wear(level, half, new Look(lookAt(half).colour(), pattern, bare));
+		}
+	}
+
+	/** Change one block's look, and show everybody who is near enough to see it. */
+	private void wear(ServerLevel level, BlockPos pos, Look look) {
+		if (look.colour().isEmpty() && look.pattern() == Pattern.AUTO) this.looks.remove(pos.asLong());
+		else this.looks.put(pos.asLong(), look);
 		this.setDirty();
 
+		Identifier texture = look.texture();
 		for (ServerPlayer player : level.players()) {
-			PandoricalApi.chestOverlays().add(player, texture(colour), List.of(pos));
+			if (texture == null) PandoricalApi.chestOverlays().remove(player, List.of(pos));
+			else PandoricalApi.chestOverlays().add(player, texture, List.of(pos));
 		}
 	}
 
 	/**
-	 * Forget a chest's paint, and say what colour it was.
+	 * Forget a chest's paint and pattern, and say what colour it was, or null if unpainted.
 	 *
 	 * <p>Returns the colour so the caller can decide what it owes: breaking one hands the dye
 	 * back, because a painted chest is a placed thing and never an item. There is no dyed chest
@@ -97,40 +184,45 @@ public final class DyedChests extends SavedData {
 	 * you put in.
 	 */
 	public String strip(ServerLevel level, BlockPos pos) {
-		String was = this.painted.remove(pos.asLong());
+		Look was = this.looks.remove(pos.asLong());
 		if (was == null) return null;
 		this.setDirty();
 
 		for (ServerPlayer player : level.players()) {
 			PandoricalApi.chestOverlays().remove(player, List.of(pos));
 		}
-		return was;
+		return was.colour().orElse(null);
 	}
 
 	/**
-	 * State every painted chest in full, for a client that remembers nothing.
+	 * State every chest in full, for a client that remembers nothing or remembers it wrong.
 	 *
-	 * <p>One call per colour, because the overlay api keeps a texture's positions as a set of
-	 * their own and replacing one must not disturb the other fifteen.
+	 * <p>One call per texture, the empty ones too: a client keeps this world's marks while its
+	 * player is in another, and only an empty replacement clears one that has since gone.
 	 */
 	public void restate(ServerPlayer player) {
-		Map<String, List<BlockPos>> byColour = new HashMap<>();
-		this.painted.forEach((packed, colour) ->
-			byColour.computeIfAbsent(colour, key -> new ArrayList<>()).add(BlockPos.of(packed)));
+		Map<Identifier, List<BlockPos>> byTexture = new LinkedHashMap<>();
+		for (Identifier texture : TEXTURES) byTexture.put(texture, new ArrayList<>());
+		this.looks.forEach((packed, look) -> {
+			Identifier texture = look.texture();
+			if (texture != null) {
+				byTexture.computeIfAbsent(texture, key -> new ArrayList<>()).add(BlockPos.of(packed));
+			}
+		});
 
-		byColour.forEach((colour, positions) ->
-			PandoricalApi.chestOverlays().replace(player, texture(colour), positions));
+		byTexture.forEach((texture, positions) ->
+			PandoricalApi.chestOverlays().replace(player, texture, positions));
 	}
 
 	private static DyedChests fromEntries(List<Entry> entries) {
 		DyedChests data = new DyedChests();
-		for (Entry entry : entries) data.painted.put(entry.pos(), entry.colour());
+		for (Entry entry : entries) data.looks.put(entry.pos(), entry.look());
 		return data;
 	}
 
 	private static List<Entry> toEntries(DyedChests data) {
-		List<Entry> entries = new ArrayList<>(data.painted.size());
-		data.painted.forEach((pos, colour) -> entries.add(new Entry(pos, colour)));
+		List<Entry> entries = new ArrayList<>(data.looks.size());
+		data.looks.forEach((pos, look) -> entries.add(new Entry(pos, look)));
 		return entries;
 	}
 }

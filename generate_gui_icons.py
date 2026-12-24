@@ -158,6 +158,40 @@ ICONS = {
         ".WWWWWWW.",
         ".WWWWWWW.",
     ],
+    # A chest's pattern: a tree for Christmas, a chest for normal, a calendar for by the date.
+    "icon_pattern_christmas": [
+        "....W....",
+        "...WWW...",
+        "..WWWWW..",
+        "...WWW...",
+        "..WWWWW..",
+        ".WWWWWWW.",
+        "WWWWWWWWW",
+        "....W....",
+        "....W....",
+    ],
+    "icon_pattern_normal": [
+        ".........",
+        ".WWWWWWW.",
+        "WWWWWWWWW",
+        "WWWWWWWWW",
+        "....W....",
+        "WWW.W.WWW",
+        "WWWWWWWWW",
+        "WWWWWWWWW",
+        ".........",
+    ],
+    "icon_pattern_auto": [
+        "..W...W..",
+        "WWWWWWWWW",
+        "WWWWWWWWW",
+        "W.......W",
+        "W.W.W.W.W",
+        "W.......W",
+        "W.W.W.W.W",
+        "W.......W",
+        "WWWWWWWWW",
+    ],
     # Public: shut, because the chest is still somebody's, but hollow, because the lid is
     # not - the same hollow-means-partly the arrows carry.
     "icon_public": [

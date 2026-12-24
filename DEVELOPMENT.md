@@ -14,7 +14,7 @@ For what the mod is and how it plays, see [README.md](README.md).
 | `action/HotbarLocks.java` | What each hotbar slot is for, and how it gets filled |
 | `action/HotbarRole.java` | The jobs a slot can be held for, and which of two fills one better |
 | `action/PackSort.java` | The one entry point for tidying a pack |
-| `block/DyedChests.java` | Which chests are painted what, and saying so to a client |
+| `block/DyedChests.java` | Which chests are painted what and which pattern each keeps, and saying so to a client |
 | `block/DyeInteraction.java` | Sneak-dyeing a chest, and the dye back on repaint or break |
 | `block/ChestLocks.java` | Which chests are locked, by whom, public or not, and who they are shared with |
 | `block/WorkerLocks.java` | The locks held against another mod's workers, through Pandorical's work rights |

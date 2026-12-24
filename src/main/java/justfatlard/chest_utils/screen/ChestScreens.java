@@ -9,6 +9,9 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import justfatlard.chest_utils.action.ChestActions;
 import justfatlard.chest_utils.action.HotbarLocks;
+import justfatlard.chest_utils.block.ChestLocks;
+import justfatlard.chest_utils.block.DyedChests;
+import justfatlard.chest_utils.block.DyedChests.Pattern;
 import justfatlard.pandorical.api.ComponentBuilder;
 import justfatlard.pandorical.api.ComponentType;
 import justfatlard.pandorical.api.ComponentUpdateBuilder;
@@ -22,6 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.ChestBlock;
 
 /**
  * A chest, with the four buttons it should always have had.
@@ -82,7 +86,7 @@ public final class ChestScreens {
 	private static final Map<ServerPlayer, Container> looking = new WeakHashMap<>();
 
 	/**
-	 * Which block the open screen belongs to, for the screens that have one to lock - and the id
+	 * Which block the open screen belongs to, for the screens that have one - and the id
 	 * of that screen, which is NOT {@link #SCREEN_ID}.
 	 *
 	 * <p>{@code SCREEN_ID} is the screen TYPE; ScreenBuilder mints a fresh id per opening, and
@@ -90,10 +94,10 @@ public final class ChestScreens {
 	 * arrival without a word, which is how the lock button spent an evening toggling the lock
 	 * perfectly and never once changing its own face.
 	 */
-	private record LockTarget(net.minecraft.server.level.ServerLevel level,
+	private record ChestTarget(net.minecraft.server.level.ServerLevel level,
 			net.minecraft.core.BlockPos pos, String screenId) {}
 
-	private static final Map<ServerPlayer, LockTarget> lockable = new WeakHashMap<>();
+	private static final Map<ServerPlayer, ChestTarget> targets = new WeakHashMap<>();
 
 	/**
 	 * The header row's two faces: the buttons, and the search field that stands in for them.
@@ -155,6 +159,7 @@ public final class ChestScreens {
 		screens.onAction(SCREEN_ID, "top_off", (player, data) -> act(player, Action.TOP_OFF));
 		screens.onAction(SCREEN_ID, "sort_inv", (player, data) -> act(player, Action.SORT_INVENTORY));
 		screens.onAction(SCREEN_ID, "lock", (player, data) -> toggleChestLock(player));
+		screens.onAction(SCREEN_ID, "pattern", (player, data) -> turnPattern(player));
 
 		screens.onAction(SCREEN_TAKE_ONLY, "take_all", (player, data) -> act(player, Action.EMPTY));
 		screens.onAction(SCREEN_TAKE_ONLY, "top_off", (player, data) -> act(player, Action.TOP_OFF));
@@ -173,7 +178,7 @@ public final class ChestScreens {
 
 		screens.onClose(SCREEN_ID, player -> {
 			looking.remove(player);
-			lockable.remove(player);
+			targets.remove(player);
 			searches.remove(player);
 		});
 		screens.onClose(SCREEN_TAKE_ONLY, player -> {
@@ -510,11 +515,12 @@ public final class ChestScreens {
 		// the name, because it is about the chest itself rather than what is in it.
 		// Search sits outermost: it is the one press that takes the whole row with it, and
 		// the cross that brings the row back appears in exactly its place.
+		if (level != null && pos != null) targets.put(player, new ChestTarget(level, pos, screen.screenId()));
+		else targets.remove(player);
 		List<String> row;
 		boolean lockHere = level != null && pos != null && (!justfatlard.chest_utils.block.ChestLocks.lockingRefused(level, pos)
 			|| justfatlard.chest_utils.block.ChestLocks.get(level).lockAt(pos) != null);
 		if (lockHere) {
-			lockable.put(player, new LockTarget(level, pos, screen.screenId()));
 			row = buttonRow(screen, TITLE_Y,
 				SEARCH, ICON_SEARCH, NAME_SEARCH,
 				"top_off", ICON_MATCH_OUT, NAME_TOP_OFF,
@@ -525,7 +531,6 @@ public final class ChestScreens {
 				"lock", lockIcon(justfatlard.chest_utils.block.ChestLocks.get(level).lockAt(pos)),
 					lockName(justfatlard.chest_utils.block.ChestLocks.get(level).lockAt(pos)));
 		} else {
-			lockable.remove(player);
 			row = buttonRow(screen, TITLE_Y,
 				SEARCH, ICON_SEARCH, NAME_SEARCH,
 				"top_off", ICON_MATCH_OUT, NAME_TOP_OFF,
@@ -533,6 +538,14 @@ public final class ChestScreens {
 				"topup", ICON_MATCH_IN, NAME_TOP_UP,
 				"dump", ICON_ALL_IN, NAME_DUMP,
 				"sort", ICON_SORT, NAME_SORT);
+		}
+		if (level != null && pos != null && level.getBlockState(pos).getBlock() instanceof ChestBlock) {
+			// Off the panel's edge, as the hotbar's star is: the row is full beside "Large Chest".
+			Pattern pattern = DyedChests.get(level).patternAt(pos);
+			screen.button("pattern", WIDTH + BUTTON_GAP, TITLE_Y - (BUTTON_SIZE - TEXT_HEIGHT) / 2,
+				BUTTON_SIZE, BUTTON_SIZE, Map.of(
+					ComponentType.PROP_ICON, patternIcon(pattern),
+					ComponentType.PROP_TOOLTIP, patternName(pattern)));
 		}
 		searchRow(screen, TITLE_Y);
 		searches.put(player, new Search(screen.screenId(), row));
@@ -548,7 +561,7 @@ public final class ChestScreens {
 	 * the switch so the screen says what just happened.
 	 */
 	private static void toggleChestLock(ServerPlayer player) {
-		LockTarget target = lockable.get(player);
+		ChestTarget target = targets.get(player);
 		if (target == null) return;
 
 		var state = target.level().getBlockState(target.pos());
@@ -585,6 +598,41 @@ public final class ChestScreens {
 				.prop(ComponentType.PROP_TOOLTIP, lockName(locks.lockAt(target.pos())))
 				.build()));
 		player.sendOverlayMessage(Component.literal(said));
+	}
+
+	/** Turn the chest's pattern one notch round: by the date, Christmas, normal. */
+	private static void turnPattern(ServerPlayer player) {
+		ChestTarget target = targets.get(player);
+		if (target == null) return;
+
+		var state = target.level().getBlockState(target.pos());
+		if (!(state.getBlock() instanceof ChestBlock)) return;
+		ChestLocks locks = ChestLocks.get(target.level());
+		if (locks.refuses(player, state, target.pos(), ChestLocks.Use.ALTER)) {
+			player.sendOverlayMessage(Component.literal("Locked by " + locks.lockedBy(state, target.pos())));
+			return;
+		}
+
+		DyedChests chests = DyedChests.get(target.level());
+		Pattern now = chests.patternAt(target.pos()).next();
+		chests.pattern(target.level(), state, target.pos(), now);
+		PandoricalApi.screens().update(player, target.screenId(), List.of(
+			new ComponentUpdateBuilder("pattern")
+				.prop(ComponentType.PROP_ICON, patternIcon(now))
+				.prop(ComponentType.PROP_TOOLTIP, patternName(now))
+				.build()));
+	}
+
+	private static String patternIcon(Pattern pattern) {
+		return "chest-utils:icon_pattern_" + pattern.getSerializedName();
+	}
+
+	private static String patternName(Pattern pattern) {
+		return switch (pattern) {
+			case AUTO -> "Automatic pattern: press for Christmas";
+			case CHRISTMAS -> "Christmas pattern: press for normal";
+			case NORMAL -> "Normal pattern: press for automatic";
+		};
 	}
 
 	private static String lockIcon(justfatlard.chest_utils.block.ChestLocks.Lock lock) {

@@ -22,6 +22,7 @@ Solid arrows move everything. Outline arrows move only what the far side already
 | Empty (solid down) | Everything from the chest into your pack |
 | Top off (outline down) | Only into stacks your pack already has |
 | Search (magnifier) | Swap the row for a search field |
+| Pattern (off the right edge) | Automatic, Christmas or normal |
 
 ## What else it does
 
@@ -35,7 +36,7 @@ Solid arrows move everything. Outline arrows move only what the far side already
 - [The buttons, search, drag and scroll](docs/buttons.md): searching a chest, the take-only pair on a loot chest, the narrator, dragging and scrolling stacks, and [Loot Ender](https://github.com/fatlard1993/loot-ender)'s chests.
 - [The lock](docs/lock.md): private and public locks, hoppers, jukeboxes, other mods' workers, places with no lock, and sharing one with `/chest-lock`.
 - [Sorting and the hotbar lock](docs/sorting.md): the order a sort follows, and what the hotbar lock does locked and unlocked.
-- [Painting a chest](docs/painting.md): dyes, repainting, Christmas wrapping, and why colour belongs to the placed chest.
+- [Painting a chest](docs/painting.md): dyes, repainting, Christmas wrapping and the pattern button, and why colour belongs to the placed chest.
 - [With other mods](docs/other-mods.md): what Loot Ender, Shulker Browser, Dead Heads, Big Boats, Copper Golem Workers, PvP Dimensions, Learning Blocks and Block Tip do with chests here.
 
 ## For server owners
