@@ -11,6 +11,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 import justfatlard.pandorical.api.PandoricalApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -109,6 +111,22 @@ public final class DyedChests extends SavedData {
 
 	private static boolean christmas;
 
+	private static BiPredicate<ServerLevel, BlockPos> drawnElsewhere = (level, pos) -> false;
+	private static BiConsumer<ServerLevel, BlockPos> redraw = (level, pos) -> {};
+
+	/**
+	 * Leave some chests' drawing to another mod, which reads {@link #colourAt} and
+	 * {@link #patternAt} and works them into marks of its own. A client draws one texture to a
+	 * chest, so two mods marking the same one would each wipe out the other's.
+	 *
+	 * @param drawn whether that mod draws the chest here; asked of unloaded chests too
+	 * @param changed told when such a chest's paint or pattern has changed
+	 */
+	public static void leaveTo(BiPredicate<ServerLevel, BlockPos> drawn, BiConsumer<ServerLevel, BlockPos> changed) {
+		drawnElsewhere = drawn;
+		redraw = changed;
+	}
+
 	private final Map<Long, Look> looks = new HashMap<>();
 
 	public static DyedChests get(ServerLevel level) {
@@ -167,6 +185,10 @@ public final class DyedChests extends SavedData {
 		else this.looks.put(pos.asLong(), look);
 		this.setDirty();
 
+		if (drawnElsewhere.test(level, pos)) {
+			redraw.accept(level, pos);
+			return;
+		}
 		Identifier texture = look.texture();
 		for (ServerPlayer player : level.players()) {
 			if (texture == null) PandoricalApi.chestOverlays().remove(player, List.of(pos));
@@ -205,8 +227,9 @@ public final class DyedChests extends SavedData {
 		for (Identifier texture : TEXTURES) byTexture.put(texture, new ArrayList<>());
 		this.looks.forEach((packed, look) -> {
 			Identifier texture = look.texture();
-			if (texture != null) {
-				byTexture.computeIfAbsent(texture, key -> new ArrayList<>()).add(BlockPos.of(packed));
+			BlockPos pos = BlockPos.of(packed);
+			if (texture != null && !drawnElsewhere.test(player.level(), pos)) {
+				byTexture.computeIfAbsent(texture, key -> new ArrayList<>()).add(pos);
 			}
 		});
 

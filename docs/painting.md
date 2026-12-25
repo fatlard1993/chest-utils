@@ -8,4 +8,6 @@ Sneak and right-click a placed chest with any of the sixteen dyes; an ordinary r
 
 **The pattern button** sits off the right edge of a chest's screen, level with its name, and works on any chest, painted or not. Each press turns it: automatic, which follows the date; Christmas, wrapped all year; normal, never wrapped. A locked chest's pattern changes only for somebody who could break it. Breaking the chest forgets its pattern.
 
+**A [Loot Ender](https://github.com/fatlard1993/loot-ender) loot chest** takes paint and a pattern like any other, with the button on its take-only screen, and keeps its gold or darkened clasp through both.
+
 The colour is drawn by Pandorical.

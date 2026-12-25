@@ -14,4 +14,4 @@ These come from Pandorical rather than this mod, so they work in any container s
 
 ## Loot Ender
 
-Where [Loot Ender](https://github.com/fatlard1993/loot-ender) is installed, your private copy of a structure chest opens with the take-only buttons on it. Neither mod needs to know how the other builds a screen.
+Where [Loot Ender](https://github.com/fatlard1993/loot-ender) is installed, your private copy of a structure chest opens with the take-only buttons on it, and the chest's pattern button. Neither mod needs to know how the other builds a screen.

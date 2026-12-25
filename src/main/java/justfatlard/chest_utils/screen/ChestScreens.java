@@ -163,6 +163,7 @@ public final class ChestScreens {
 
 		screens.onAction(SCREEN_TAKE_ONLY, "take_all", (player, data) -> act(player, Action.EMPTY));
 		screens.onAction(SCREEN_TAKE_ONLY, "top_off", (player, data) -> act(player, Action.TOP_OFF));
+		screens.onAction(SCREEN_TAKE_ONLY, "pattern", (player, data) -> turnPattern(player));
 		screens.onAction(SCREEN_TAKE_ONLY, "sort_inv", (player, data) -> act(player, Action.SORT_INVENTORY));
 
 		for (String type : List.of(SCREEN_ID, SCREEN_TAKE_ONLY)) {
@@ -183,6 +184,7 @@ public final class ChestScreens {
 		});
 		screens.onClose(SCREEN_TAKE_ONLY, player -> {
 			looking.remove(player);
+			targets.remove(player);
 			searches.remove(player);
 		});
 	}
@@ -539,14 +541,7 @@ public final class ChestScreens {
 				"dump", ICON_ALL_IN, NAME_DUMP,
 				"sort", ICON_SORT, NAME_SORT);
 		}
-		if (level != null && pos != null && level.getBlockState(pos).getBlock() instanceof ChestBlock) {
-			// Off the panel's edge, as the hotbar's star is: the row is full beside "Large Chest".
-			Pattern pattern = DyedChests.get(level).patternAt(pos);
-			screen.button("pattern", WIDTH + BUTTON_GAP, TITLE_Y - (BUTTON_SIZE - TEXT_HEIGHT) / 2,
-				BUTTON_SIZE, BUTTON_SIZE, Map.of(
-					ComponentType.PROP_ICON, patternIcon(pattern),
-					ComponentType.PROP_TOOLTIP, patternName(pattern)));
-		}
+		patternButton(screen, level, pos);
 		searchRow(screen, TITLE_Y);
 		searches.put(player, new Search(screen.screenId(), row));
 
@@ -623,6 +618,19 @@ public final class ChestScreens {
 				.build()));
 	}
 
+	/** The pattern switch, for a chest that stands somewhere; a minecart's or a barrel's has none. */
+	private static void patternButton(ScreenBuilder screen, net.minecraft.server.level.ServerLevel level,
+			net.minecraft.core.BlockPos pos) {
+		if (level == null || pos == null || !(level.getBlockState(pos).getBlock() instanceof ChestBlock)) return;
+
+		// Off the panel's edge, as the hotbar's star is: the row is full beside "Large Chest".
+		Pattern pattern = DyedChests.get(level).patternAt(pos);
+		screen.button("pattern", WIDTH + BUTTON_GAP, TITLE_Y - (BUTTON_SIZE - TEXT_HEIGHT) / 2,
+			BUTTON_SIZE, BUTTON_SIZE, Map.of(
+				ComponentType.PROP_ICON, patternIcon(pattern),
+				ComponentType.PROP_TOOLTIP, patternName(pattern)));
+	}
+
 	private static String patternIcon(Pattern pattern) {
 		return "chest-utils:icon_pattern_" + pattern.getSerializedName();
 	}
@@ -654,6 +662,12 @@ public final class ChestScreens {
 	 */
 	public static void openTakeOnly(ServerPlayer player, Container container, Component title,
 			int rows) {
+		openTakeOnly(player, container, title, rows, null, null);
+	}
+
+	/** The same, for a copy whose chest stands at {@code pos}, which gets the pattern button too. */
+	public static void openTakeOnly(ServerPlayer player, Container container, Component title,
+			int rows, net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
 		looking.put(player, container);
 
 		ScreenBuilder screen = new ScreenBuilder(SCREEN_TAKE_ONLY).container(rows * COLS, true);
@@ -663,6 +677,9 @@ public final class ChestScreens {
 			SEARCH, ICON_SEARCH, NAME_SEARCH,
 			"top_off", ICON_MATCH_OUT, NAME_TOP_OFF,
 			"take_all", ICON_ALL_OUT, NAME_TAKE_ALL);
+		if (level != null && pos != null) targets.put(player, new ChestTarget(level, pos, screen.screenId()));
+		else targets.remove(player);
+		patternButton(screen, level, pos);
 		searchRow(screen, TITLE_Y);
 		searches.put(player, new Search(screen.screenId(), row));
 
