@@ -186,7 +186,7 @@ public final class ChestActions {
 		}
 
 		for (int slot = 0; slot < end && !remaining.isEmpty(); slot++) {
-			if (!into.getItem(slot).isEmpty()) continue;
+			if (!into.getItem(slot).isEmpty() || !into.canPlaceItem(slot, remaining)) continue;
 			into.setItem(slot, remaining.copy());
 			remaining = ItemStack.EMPTY;
 		}
