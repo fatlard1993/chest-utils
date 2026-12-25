@@ -4,6 +4,9 @@
 		"Every chest gets a row of buttons: sort, dump, top up, empty, and search, which dims every slot that doesn't match. Another locks it to you, a sneaking click with a dye paints it, and sorting refills your hotbar, keeping your own layout if you lock the hotbar."
 	],
 	"versions": {
+		"1.3.1": [
+			"The dump button leaves in your pack whatever the chest will not take."
+		],
 		"1.3.0": [
 			"A loot chest's screen has the pattern button, and a painted loot chest keeps Loot Ender's clasp instead of losing it to the paint. Both need Loot Ender 1.2.0."
 		],
