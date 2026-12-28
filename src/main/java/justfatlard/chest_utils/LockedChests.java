@@ -33,7 +33,7 @@ final class LockedChests {
 				BlockPos pos = entry.getKey();
 				if (seen.contains(pos)) continue;
 				if (level.hasChunkAt(pos)) {
-					seen.addAll(ChestLocks.halvesOf(level.getBlockState(pos), pos));
+					seen.addAll(ChestLocks.get(level).together(level.getBlockState(pos), pos));
 				}
 				out.put(key(level, pos), label(level, pos, entry.getValue()));
 			}

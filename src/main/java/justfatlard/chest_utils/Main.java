@@ -77,15 +77,8 @@ public class Main implements ModInitializer {
 				if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) return true;
 				if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)) return true;
 
-				var locks = justfatlard.chest_utils.block.ChestLocks.get(serverLevel);
-				if (!locks.refuses(serverPlayer, state, pos,
-						justfatlard.chest_utils.block.ChestLocks.Use.ALTER)) return true;
-
-				serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
-					"Locked by " + locks.lockedBy(state, pos)));
-				serverLevel.playSound(null, pos, net.minecraft.sounds.SoundEvents.CHEST_LOCKED,
-					net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
-				return false;
+				return !justfatlard.chest_utils.block.ChestLocks.turnsAway(serverPlayer, serverLevel, state, pos,
+					justfatlard.chest_utils.block.ChestLocks.Use.ALTER);
 			});
 
 		// Paint belongs to the chest, not to the hole it left - and so does its lock: this only

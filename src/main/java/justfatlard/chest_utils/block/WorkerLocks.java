@@ -33,7 +33,7 @@ public final class WorkerLocks {
 
 	private static boolean refuses(ServerLevel level, @Nullable UUID owner, BlockPos pos, BlockState state, ChestLocks.Use use) {
 		ChestLocks locks = ChestLocks.get(level);
-		for (BlockPos half : ChestLocks.halvesOf(state, pos)) {
+		for (BlockPos half : locks.together(state, pos)) {
 			ChestLocks.Lock lock = locks.lockAt(half);
 			if (lock == null) continue;
 			if (owner == null ? use != ChestLocks.Use.OPEN || !lock.isPublic() : !lock.permits(owner, use)) return true;

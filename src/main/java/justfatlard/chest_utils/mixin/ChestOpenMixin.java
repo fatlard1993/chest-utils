@@ -1,8 +1,8 @@
 package justfatlard.chest_utils.mixin;
 
+import justfatlard.chest_utils.block.ChestLocks;
 import justfatlard.chest_utils.screen.ChestScreens;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionResult;
@@ -50,12 +50,7 @@ public class ChestOpenMixin {
 
 		// The lock gate: somebody else's locked chest refuses the way vanilla's own
 		// keyed containers do, a knock and a word, and never shows a screen at all
-		var locks = justfatlard.chest_utils.block.ChestLocks.get((net.minecraft.server.level.ServerLevel) level);
-		if (locks.refuses(serverPlayer, state, pos)) {
-			serverPlayer.sendOverlayMessage(Component.literal(
-				"Locked by " + locks.lockedBy(state, pos)));
-			level.playSound(null, pos, net.minecraft.sounds.SoundEvents.CHEST_LOCKED,
-				net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
+		if (ChestLocks.turnsAway(serverPlayer, (net.minecraft.server.level.ServerLevel) level, state, pos, ChestLocks.Use.OPEN)) {
 			cir.setReturnValue(InteractionResult.SUCCESS);
 			return;
 		}

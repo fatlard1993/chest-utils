@@ -7,6 +7,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import justfatlard.chest_utils.action.ChestActions;
 import justfatlard.chest_utils.action.HotbarLocks;
 import justfatlard.chest_utils.block.ChestLocks;
@@ -83,7 +86,23 @@ public final class ChestScreens {
 	private static final int TEXT_HEIGHT = 9;
 
 	/** What each open screen is looking at, so a press knows what to act on. */
-	private static final Map<ServerPlayer, Container> looking = new WeakHashMap<>();
+	private static final Map<ServerPlayer, Storage> looking = new WeakHashMap<>();
+
+	/**
+	 * What a screen is a window onto, for another mod that draws its own and wants the buttons on it:
+	 * see {@link #attach}.
+	 *
+	 * @param noun what the buttons call it: "chest" in "Sort the chest"
+	 * @param all everything the buttons act on, asked for at each press; it can be more than the screen shows
+	 * @param grids the ids of the screen's slot grids, which a search dims
+	 * @param searched told what is being looked for each time it is typed, before the grids are dimmed,
+	 *     so a screen with pages can turn to one that has it
+	 */
+	public record Storage(String noun, Supplier<Container> all, List<String> grids, Consumer<Predicate<ItemStack>> searched) {
+		private static Storage chest(Container chest) {
+			return new Storage("chest", () -> chest, List.of("chest", "pack", "hotbar"), matches -> {});
+		}
+	}
 
 	/**
 	 * Which block the open screen belongs to, for the screens that have one - and the id
@@ -95,7 +114,7 @@ public final class ChestScreens {
 	 * perfectly and never once changing its own face.
 	 */
 	private record ChestTarget(net.minecraft.server.level.ServerLevel level,
-			net.minecraft.core.BlockPos pos, String screenId) {}
+			net.minecraft.core.BlockPos pos, String screenId, String noun) {}
 
 	private static final Map<ServerPlayer, ChestTarget> targets = new WeakHashMap<>();
 
@@ -152,13 +171,7 @@ public final class ChestScreens {
 
 		var screens = PandoricalApi.screens();
 
-		screens.onAction(SCREEN_ID, "sort", (player, data) -> act(player, Action.SORT));
-		screens.onAction(SCREEN_ID, "dump", (player, data) -> act(player, Action.DUMP));
-		screens.onAction(SCREEN_ID, "topup", (player, data) -> act(player, Action.TOP_UP));
-		screens.onAction(SCREEN_ID, "empty", (player, data) -> act(player, Action.EMPTY));
-		screens.onAction(SCREEN_ID, "top_off", (player, data) -> act(player, Action.TOP_OFF));
-		screens.onAction(SCREEN_ID, "sort_inv", (player, data) -> act(player, Action.SORT_INVENTORY));
-		screens.onAction(SCREEN_ID, "lock", (player, data) -> toggleChestLock(player));
+		actions(SCREEN_ID);
 		screens.onAction(SCREEN_ID, "pattern", (player, data) -> turnPattern(player));
 
 		screens.onAction(SCREEN_TAKE_ONLY, "take_all", (player, data) -> act(player, Action.EMPTY));
@@ -166,27 +179,48 @@ public final class ChestScreens {
 		screens.onAction(SCREEN_TAKE_ONLY, "pattern", (player, data) -> turnPattern(player));
 		screens.onAction(SCREEN_TAKE_ONLY, "sort_inv", (player, data) -> act(player, Action.SORT_INVENTORY));
 
-		for (String type : List.of(SCREEN_ID, SCREEN_TAKE_ONLY)) {
-			screens.onAction(type, SEARCH, (player, data) -> showSearch(player, true));
-			screens.onAction(type, SEARCH_CLOSE, (player, data) -> showSearch(player, false));
-			screens.onAction(type, SEARCH_BOX, (player, data) -> search(player, data.get("text")));
-			// Moving a stack changes which slots answer; the veil follows the items, not the click
-			screens.onSlotChange(type, (player, slot, stack) -> {
-				Search search = searches.get(player);
-				if (search != null && search.open) search(player, search.query);
-			});
-		}
+		searching(SCREEN_TAKE_ONLY);
 
-		screens.onClose(SCREEN_ID, player -> {
-			looking.remove(player);
-			targets.remove(player);
-			searches.remove(player);
-		});
-		screens.onClose(SCREEN_TAKE_ONLY, player -> {
-			looking.remove(player);
-			targets.remove(player);
-			searches.remove(player);
-		});
+		for (String type : List.of(SCREEN_ID, SCREEN_TAKE_ONLY)) {
+			// Moving a stack changes which slots answer; the veil follows the items, not the click
+			screens.onSlotChange(type, (player, slot, stack) -> slotsChanged(player));
+			screens.onClose(type, ChestScreens::closed);
+		}
+	}
+
+	/**
+	 * Answer the buttons on every screen of this type. For another mod's screen, once, as it starts;
+	 * it passes on its own {@link #slotsChanged} and {@link #closed}, since a type has one handler of each.
+	 */
+	public static void actions(String type) {
+		var screens = PandoricalApi.screens();
+		screens.onAction(type, "sort", (player, data) -> act(player, Action.SORT));
+		screens.onAction(type, "dump", (player, data) -> act(player, Action.DUMP));
+		screens.onAction(type, "topup", (player, data) -> act(player, Action.TOP_UP));
+		screens.onAction(type, "empty", (player, data) -> act(player, Action.EMPTY));
+		screens.onAction(type, "top_off", (player, data) -> act(player, Action.TOP_OFF));
+		screens.onAction(type, "sort_inv", (player, data) -> act(player, Action.SORT_INVENTORY));
+		screens.onAction(type, "lock", (player, data) -> toggleChestLock(player));
+		searching(type);
+	}
+
+	private static void searching(String type) {
+		var screens = PandoricalApi.screens();
+		screens.onAction(type, SEARCH, (player, data) -> showSearch(player, true));
+		screens.onAction(type, SEARCH_CLOSE, (player, data) -> showSearch(player, false));
+		screens.onAction(type, SEARCH_BOX, (player, data) -> search(player, data.get("text")));
+	}
+
+	/** What the open screen's slots hold has changed: dim them again, if a search is on. */
+	public static void slotsChanged(ServerPlayer player) {
+		Search search = searches.get(player);
+		if (search != null && search.open) dim(player, search);
+	}
+
+	public static void closed(ServerPlayer player) {
+		looking.remove(player);
+		targets.remove(player);
+		searches.remove(player);
 	}
 
 	/**
@@ -214,7 +248,7 @@ public final class ChestScreens {
 			.prop(ComponentType.PROP_VISIBLE, String.valueOf(open)).build());
 		if (!open) {
 			search.query = "";
-			updates.addAll(veil(""));
+			updates.addAll(veil(player, ""));
 		}
 		PandoricalApi.screens().update(player, search.screenId, updates);
 	}
@@ -225,16 +259,27 @@ public final class ChestScreens {
 		if (search == null || !search.open) return;
 		search.query = text == null ? "" : text;
 
-		String[] words = search.query.trim().toLowerCase(Locale.ROOT).split("\\s+");
+		Storage storage = looking.get(player);
+		if (storage != null && !search.query.isBlank()) storage.searched().accept(matching(search.query));
+		dim(player, search);
+	}
+
+	private static void dim(ServerPlayer player, Search search) {
 		StringBuilder dim = new StringBuilder();
 		if (!search.query.isBlank()) {
+			Predicate<ItemStack> matching = matching(search.query);
 			for (Slot slot : player.containerMenu.slots) {
-				if (matches(slot.getItem(), words)) continue;
+				if (matching.test(slot.getItem())) continue;
 				if (dim.length() > 0) dim.append(',');
 				dim.append(slot.index);
 			}
 		}
-		PandoricalApi.screens().update(player, search.screenId, veil(dim.toString()));
+		PandoricalApi.screens().update(player, search.screenId, veil(player, dim.toString()));
+	}
+
+	private static Predicate<ItemStack> matching(String query) {
+		String[] words = query.trim().toLowerCase(Locale.ROOT).split("\\s+");
+		return stack -> matches(stack, words);
 	}
 
 	/**
@@ -253,10 +298,12 @@ public final class ChestScreens {
 		return true;
 	}
 
-	/** The same veil to all three grids; each one dims only the slots it draws. */
-	private static List<ComponentUpdate> veil(String dimSlots) {
+	/** The same veil to every grid; each one dims only the slots it draws. */
+	private static List<ComponentUpdate> veil(ServerPlayer player, String dimSlots) {
+		Storage storage = looking.get(player);
+		if (storage == null) return List.of();
 		List<ComponentUpdate> updates = new ArrayList<>();
-		for (String grid : List.of("chest", "pack", "hotbar")) {
+		for (String grid : storage.grids()) {
 			updates.add(new ComponentUpdateBuilder(grid)
 				.prop(ComponentType.PROP_DIM_SLOTS, dimSlots).build());
 		}
@@ -296,8 +343,9 @@ public final class ChestScreens {
 	private enum Action { SORT, DUMP, TOP_UP, TOP_OFF, EMPTY, SORT_INVENTORY }
 
 	private static void act(ServerPlayer player, Action action) {
-		Container chest = looking.get(player);
-		if (chest == null) return;
+		Storage storage = looking.get(player);
+		if (storage == null) return;
+		Container chest = storage.all().get();
 
 		Container pack = player.getInventory();
 		// Everything a player owns lives in one container, worn gear included. PACK_SLOTS is
@@ -381,11 +429,11 @@ public final class ChestScreens {
 	 * What each button is called, shown as its tooltip and read by the narrator when the keyboard
 	 * lands on it. Named for the README's table, so the page and the game call a button the same.
 	 */
-	private static final String NAME_SORT = "Sort the chest";
-	private static final String NAME_DUMP = "Dump your pack into the chest";
-	private static final String NAME_TOP_UP = "Top up the chest's stacks from your pack";
-	private static final String NAME_EMPTY = "Empty the chest into your pack";
-	private static final String NAME_TOP_OFF = "Top off your stacks from the chest";
+	private static final String NAME_SORT = "Sort the %s";
+	private static final String NAME_DUMP = "Dump your pack into the %s";
+	private static final String NAME_TOP_UP = "Top up the %s's stacks from your pack";
+	private static final String NAME_EMPTY = "Empty the %s into your pack";
+	private static final String NAME_TOP_OFF = "Top off your stacks from the %s";
 	private static final String NAME_TAKE_ALL = "Take all";
 	private static final String NAME_SORT_INVENTORY = "Sort your inventory";
 	private static final String NAME_SEARCH = "Search";
@@ -445,9 +493,13 @@ public final class ChestScreens {
 	 * @param buttons id, icon and name, three to a button
 	 */
 	private static List<String> buttonRow(ScreenBuilder screen, int textY, String... buttons) {
+		return buttonRow(screen, BUTTON_RIGHT, textY, buttons);
+	}
+
+	private static List<String> buttonRow(ScreenBuilder screen, int right, int textY, String... buttons) {
 		// Twelve pixels against nine of text: half the difference puts one on the other's centre.
 		int y = textY - (BUTTON_SIZE - TEXT_HEIGHT) / 2;
-		int x = BUTTON_RIGHT - BUTTON_SIZE;
+		int x = right - BUTTON_SIZE;
 		List<String> ids = new ArrayList<>();
 
 		for (int i = 0; i < buttons.length; i += 3) {
@@ -506,7 +558,7 @@ public final class ChestScreens {
 	 */
 	public static void open(ServerPlayer player, Container container, Component title, int rows,
 			net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
-		looking.put(player, container);
+		looking.put(player, Storage.chest(container));
 
 		ScreenBuilder screen = new ScreenBuilder(SCREEN_ID).container(rows * COLS, true);
 		int packY = layout(screen, title, rows);
@@ -517,30 +569,9 @@ public final class ChestScreens {
 		// the name, because it is about the chest itself rather than what is in it.
 		// Search sits outermost: it is the one press that takes the whole row with it, and
 		// the cross that brings the row back appears in exactly its place.
-		if (level != null && pos != null) targets.put(player, new ChestTarget(level, pos, screen.screenId()));
+		if (level != null && pos != null) targets.put(player, new ChestTarget(level, pos, screen.screenId(), "chest"));
 		else targets.remove(player);
-		List<String> row;
-		boolean lockHere = level != null && pos != null && (!justfatlard.chest_utils.block.ChestLocks.lockingRefused(level, pos)
-			|| justfatlard.chest_utils.block.ChestLocks.get(level).lockAt(pos) != null);
-		if (lockHere) {
-			row = buttonRow(screen, TITLE_Y,
-				SEARCH, ICON_SEARCH, NAME_SEARCH,
-				"top_off", ICON_MATCH_OUT, NAME_TOP_OFF,
-				"empty", ICON_ALL_OUT, NAME_EMPTY,
-				"topup", ICON_MATCH_IN, NAME_TOP_UP,
-				"dump", ICON_ALL_IN, NAME_DUMP,
-				"sort", ICON_SORT, NAME_SORT,
-				"lock", lockIcon(justfatlard.chest_utils.block.ChestLocks.get(level).lockAt(pos)),
-					lockName(justfatlard.chest_utils.block.ChestLocks.get(level).lockAt(pos)));
-		} else {
-			row = buttonRow(screen, TITLE_Y,
-				SEARCH, ICON_SEARCH, NAME_SEARCH,
-				"top_off", ICON_MATCH_OUT, NAME_TOP_OFF,
-				"empty", ICON_ALL_OUT, NAME_EMPTY,
-				"topup", ICON_MATCH_IN, NAME_TOP_UP,
-				"dump", ICON_ALL_IN, NAME_DUMP,
-				"sort", ICON_SORT, NAME_SORT);
-		}
+		List<String> row = wholeRow(screen, TITLE_Y, "chest", level, pos);
 		patternButton(screen, level, pos);
 		searchRow(screen, TITLE_Y);
 		searches.put(player, new Search(screen.screenId(), row));
@@ -549,6 +580,50 @@ public final class ChestScreens {
 		buttonRow(screen, packY - LABEL_GAP, "sort_inv", ICON_SORT, NAME_SORT_INVENTORY);
 
 		PandoricalApi.screens().openContainer(player, screen.build(), container, Set.of());
+	}
+
+	/** The whole header row, with the lock where one can be. */
+	private static List<String> wholeRow(ScreenBuilder screen, int textY, String noun,
+			net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+		List<String> buttons = new ArrayList<>(List.of(
+			SEARCH, ICON_SEARCH, NAME_SEARCH,
+			"top_off", ICON_MATCH_OUT, NAME_TOP_OFF.formatted(noun),
+			"empty", ICON_ALL_OUT, NAME_EMPTY.formatted(noun),
+			"topup", ICON_MATCH_IN, NAME_TOP_UP.formatted(noun),
+			"dump", ICON_ALL_IN, NAME_DUMP.formatted(noun),
+			"sort", ICON_SORT, NAME_SORT.formatted(noun)));
+		if (level != null && pos != null) {
+			ChestLocks.Lock lock = ChestLocks.get(level).lockAt(pos);
+			if (lock != null || !ChestLocks.lockingRefused(level, pos)) buttons.addAll(List.of("lock", lockIcon(lock), lockName(lock)));
+		}
+		return buttonRow(screen, textY, buttons.toArray(String[]::new));
+	}
+
+	/**
+	 * The buttons on another mod's screen, which it draws and opens itself. The screen is a chest's
+	 * width, and its type has been through {@link #actions}.
+	 *
+	 * @param pos the block it is opened on, which the lock switch locks
+	 * @param textY the y of the title they sit beside
+	 * @param packTextY the y of the inventory's title, for the button that sorts the pack
+	 */
+	public static void attach(ServerPlayer player, ScreenBuilder screen, Storage storage,
+			net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, int textY, int packTextY) {
+		looking.put(player, storage);
+		targets.put(player, new ChestTarget(level, pos, screen.screenId(), storage.noun()));
+		List<String> row = wholeRow(screen, textY, storage.noun(), level, pos);
+		searchRow(screen, textY);
+		searches.put(player, new Search(screen.screenId(), row));
+		buttonRow(screen, packTextY, "sort_inv", ICON_SORT, NAME_SORT_INVENTORY);
+	}
+
+	/** Only sort and top up, ending at {@code right}: for storage shown small beside something else. */
+	public static void attachSmall(ServerPlayer player, ScreenBuilder screen, Storage storage, int right, int textY) {
+		closed(player);
+		looking.put(player, storage);
+		buttonRow(screen, right, textY,
+			"topup", ICON_MATCH_IN, NAME_TOP_UP.formatted(storage.noun()),
+			"sort", ICON_SORT, NAME_SORT.formatted(storage.noun()));
 	}
 
 	/**
@@ -560,31 +635,31 @@ public final class ChestScreens {
 		if (target == null) return;
 
 		var state = target.level().getBlockState(target.pos());
-		var locks = justfatlard.chest_utils.block.ChestLocks.get(target.level());
+		var locks = ChestLocks.get(target.level());
 
 		// The screen having opened proves nothing about the lock: a public chest opens for
 		// everyone, and somebody else may have locked the chest since. The lock is asked fresh.
-		if (locks.refuses(player, state, target.pos(), justfatlard.chest_utils.block.ChestLocks.Use.LOCK)) {
+		if (locks.refuses(player, state, target.pos(), ChestLocks.Use.LOCK)) {
 			player.sendOverlayMessage(Component.literal(
 				"Locked by " + locks.lockedBy(state, target.pos())));
 			return;
 		}
 
 		var was = locks.lockAt(target.pos());
-		if (was == null && justfatlard.chest_utils.block.ChestLocks.lockingRefused(target.level(), target.pos())) {
-			player.sendOverlayMessage(Component.literal("Chests can't be locked here"));
+		if (was == null && ChestLocks.lockingRefused(target.level(), target.pos())) {
+			player.sendOverlayMessage(Component.literal("Nothing can be locked here"));
 			return;
 		}
 		String said;
 		if (was == null) {
 			locks.lock(player, state, target.pos());
-			said = "Locked: only you and ops can open or break this chest";
+			said = "Locked: only you and ops can open or break this " + target.noun();
 		} else if (!was.isPublic()) {
 			locks.publish(state, target.pos(), true);
-			said = "Public: anyone can use this chest, only you and ops can break or change it";
+			said = "Public: anyone can use this " + target.noun() + ", only you and ops can break or change it";
 		} else {
 			locks.unlock(state, target.pos());
-			said = "Unlocked: anyone can use this chest again";
+			said = "Unlocked: anyone can use this " + target.noun() + " again";
 		}
 
 		PandoricalApi.screens().update(player, target.screenId(), java.util.List.of(
@@ -643,13 +718,13 @@ public final class ChestScreens {
 		};
 	}
 
-	private static String lockIcon(justfatlard.chest_utils.block.ChestLocks.Lock lock) {
+	private static String lockIcon(ChestLocks.Lock lock) {
 		if (lock == null) return ICON_CHEST_UNLOCKED;
 		return lock.isPublic() ? ICON_CHEST_PUBLIC : ICON_CHEST_LOCKED;
 	}
 
 	/** What the switch is now, then what a press makes it, as the padlock only shows the first. */
-	private static String lockName(justfatlard.chest_utils.block.ChestLocks.Lock lock) {
+	private static String lockName(ChestLocks.Lock lock) {
 		if (lock == null) return "Unlocked: press to lock";
 		return lock.isPublic() ? "Public: press to unlock" : "Locked: press to make public";
 	}
@@ -668,16 +743,16 @@ public final class ChestScreens {
 	/** The same, for a copy whose chest stands at {@code pos}, which gets the pattern button too. */
 	public static void openTakeOnly(ServerPlayer player, Container container, Component title,
 			int rows, net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
-		looking.put(player, container);
+		looking.put(player, Storage.chest(container));
 
 		ScreenBuilder screen = new ScreenBuilder(SCREEN_TAKE_ONLY).container(rows * COLS, true);
 		int packY = layout(screen, title, rows);
 
 		List<String> row = buttonRow(screen, TITLE_Y,
 			SEARCH, ICON_SEARCH, NAME_SEARCH,
-			"top_off", ICON_MATCH_OUT, NAME_TOP_OFF,
+			"top_off", ICON_MATCH_OUT, NAME_TOP_OFF.formatted("chest"),
 			"take_all", ICON_ALL_OUT, NAME_TAKE_ALL);
-		if (level != null && pos != null) targets.put(player, new ChestTarget(level, pos, screen.screenId()));
+		if (level != null && pos != null) targets.put(player, new ChestTarget(level, pos, screen.screenId(), "chest"));
 		else targets.remove(player);
 		patternButton(screen, level, pos);
 		searchRow(screen, TITLE_Y);

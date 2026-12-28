@@ -6,6 +6,8 @@ Press it again and the lock goes public: anyone can open the chest, but only the
 
 The mods menu lists every chest you have locked, in every dimension, with an unlock beside each, so the one locked in a base three dimensions ago does not need walking back to.
 
+[Let's Cook](https://github.com/fatlard1993/lets-cook)'s ice boxes lock the same way, every box joined into one cabinet together, and one set down against a locked cabinet later comes under its lock.
+
 Hoppers still work a locked chest: the lock is against players, and automation is the owner's own plumbing.
 
 A jukebox under a locked chest plays its discs as a playlist for anyone to hear, but only someone the chest would open for can eject a disc from it or put one in: otherwise every click would drop one of the chest's discs on its lid and pull out the next.

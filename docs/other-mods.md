@@ -6,6 +6,7 @@ None of these is needed, and Chest Utils needs none of them. Each is there only 
 
 - **[Loot Ender](https://github.com/fatlard1993/loot-ender)**: your own copy of a structure chest opens with the take-only pair on it, **take the lot** and **top off** the stacks you are already carrying, since there is nothing to put into a copy. Loot Ender's lockpicks leave the locks here alone unless its server config says otherwise; when it allows them, a picked chest opens on the plain row of buttons, without the lock switch, so nobody relocks a chest they picked their way into. See its [locks page](https://github.com/fatlard1993/loot-ender/blob/main/docs/locks.md).
 - **[Shulker Browser](https://github.com/fatlard1993/shulker-browser)**: a box opened with a right-click in your inventory opens on this mod's screen, with the sort, dump, top up and empty buttons, which a box full of somebody's overflow wants more than most containers do.
+- **[Let's Cook](https://github.com/fatlard1993/lets-cook)**: its ice boxes get the row of buttons, search and lock. Boxes joined into one cabinet are sorted, filled and locked as one. Paint is for chests.
 - **[Dead Heads](https://github.com/fatlard1993/dead-heads)**: when you collect your own head, your pack is sorted afterwards the way the sort button would sort it, hotbar lock and all. Only your own head: looting somebody else's does not rummage through your pack.
 
 ## Ships and workers

@@ -8,13 +8,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,7 +44,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
  * store one name.
  *
  * <p><b>A double chest locks as a whole.</b> Every operation here expands to both halves through
- * {@link #halvesOf}, because half a locked double chest is a door with one hinge protected:
+ * {@link #together}, because half a locked double chest is a door with one hinge protected:
  * breaking the free half spills that half's contents, and a chest placed against a locked single
  * would open the pair through the new half.
  *
@@ -134,8 +138,32 @@ public final class ChestLocks extends SavedData {
 
 	private final Map<Long, Lock> locks = new HashMap<>();
 
+	private ServerLevel level;
+
 	public static ChestLocks get(ServerLevel level) {
-		return level.getDataStorage().computeIfAbsent(TYPE);
+		ChestLocks locks = level.getDataStorage().computeIfAbsent(TYPE);
+		locks.level = level;
+		return locks;
+	}
+
+	private static final List<BiFunction<ServerLevel, BlockPos, List<BlockPos>>> JOINED = new CopyOnWriteArrayList<>();
+
+	/**
+	 * For another mod whose blocks open as one container: {@code blocks} gives every block of the one
+	 * at a place, itself included, or an empty list for a block that is none of its own. They lock,
+	 * share and unlock together, as a double chest does.
+	 */
+	public static void joined(BiFunction<ServerLevel, BlockPos, List<BlockPos>> blocks) {
+		JOINED.add(blocks);
+	}
+
+	/** Every block that locks with this one: a double chest's halves, or what {@link #joined} says. */
+	public List<BlockPos> together(BlockState state, BlockPos pos) {
+		for (BiFunction<ServerLevel, BlockPos, List<BlockPos>> joined : JOINED) {
+			List<BlockPos> blocks = joined.apply(this.level, pos);
+			if (!blocks.isEmpty()) return blocks;
+		}
+		return halvesOf(state, pos);
 	}
 
 	/** Places another mod has said no chest is locked: an arena where taking from a chest is the game. */
@@ -156,10 +184,7 @@ public final class ChestLocks extends SavedData {
 		return false;
 	}
 
-	/**
-	 * Both halves of a double chest, or just the one block for anything else. Everything that
-	 * locks, unlocks or checks goes through this, so the two halves cannot drift apart.
-	 */
+	/** Both halves of a double chest, or just the one block for anything else. */
 	public static List<BlockPos> halvesOf(BlockState state, BlockPos pos) {
 		if (state.getBlock() instanceof ChestBlock
 				&& state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
@@ -169,8 +194,15 @@ public final class ChestLocks extends SavedData {
 		return List.of(pos);
 	}
 
+	/** The lock on this block, or on any it is joined to: a box set down against a locked one is under its lock. */
 	public Lock lockAt(BlockPos pos) {
-		return this.locks.get(pos.asLong());
+		Lock lock = this.locks.get(pos.asLong());
+		if (lock != null || JOINED.isEmpty()) return lock;
+		for (BlockPos block : together(this.level.getBlockState(pos), pos)) {
+			lock = this.locks.get(block.asLong());
+			if (lock != null) return lock;
+		}
+		return null;
 	}
 
 	/** Whether any half is locked against this player opening it. */
@@ -184,17 +216,34 @@ public final class ChestLocks extends SavedData {
 		// same bar the suite's admin commands use
 		if (player.permissions().hasPermission(
 				net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)) return false;
-		for (BlockPos half : halvesOf(state, pos)) {
-			Lock lock = lockAt(half);
+		for (BlockPos half : together(state, pos)) {
+			Lock lock = this.locks.get(half.asLong());
 			if (lock != null && !lock.permits(player.getUUID(), use)) return true;
 		}
 		return false;
 	}
 
+	/** Whether this player is refused, and if so tells them whose lock it is, with a knock. */
+	public static boolean turnsAway(ServerPlayer player, ServerLevel level, BlockState state, BlockPos pos, Use use) {
+		ChestLocks locks = get(level);
+		if (!locks.refuses(player, state, pos, use)) return false;
+		player.sendOverlayMessage(Component.literal("Locked by " + locks.lockedBy(state, pos)));
+		level.playSound(null, pos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 1.0F, 1.0F);
+		return true;
+	}
+
+	/** A block has joined these: it takes their lock, so it still holds if the ones that had it go. */
+	public void spread(BlockState state, BlockPos pos) {
+		Lock lock = lockAt(pos);
+		if (lock == null) return;
+		for (BlockPos block : together(state, pos)) this.locks.putIfAbsent(block.asLong(), lock);
+		this.setDirty();
+	}
+
 	/** The name on whichever half is locked, for telling the refused player who to ask. */
 	public String lockedBy(BlockState state, BlockPos pos) {
-		for (BlockPos half : halvesOf(state, pos)) {
-			Lock lock = lockAt(half);
+		for (BlockPos half : together(state, pos)) {
+			Lock lock = this.locks.get(half.asLong());
 			if (lock != null) return lock.ownerName();
 		}
 		return null;
@@ -202,7 +251,7 @@ public final class ChestLocks extends SavedData {
 
 	public void lock(ServerPlayer owner, BlockState state, BlockPos pos) {
 		Lock lock = new Lock(owner.getUUID(), owner.getName().getString(), List.of(), false);
-		for (BlockPos half : halvesOf(state, pos)) {
+		for (BlockPos half : together(state, pos)) {
 			this.locks.put(half.asLong(), lock);
 		}
 		this.setDirty();
@@ -220,7 +269,7 @@ public final class ChestLocks extends SavedData {
 
 	public void unlock(BlockState state, BlockPos pos) {
 		boolean removed = false;
-		for (BlockPos half : halvesOf(state, pos)) {
+		for (BlockPos half : together(state, pos)) {
 			removed |= this.locks.remove(half.asLong()) != null;
 		}
 		if (removed) this.setDirty();
@@ -241,8 +290,8 @@ public final class ChestLocks extends SavedData {
 
 	private boolean edit(BlockState state, BlockPos pos, java.util.function.UnaryOperator<Lock> change) {
 		boolean edited = false;
-		for (BlockPos half : halvesOf(state, pos)) {
-			Lock lock = lockAt(half);
+		for (BlockPos half : together(state, pos)) {
+			Lock lock = this.locks.get(half.asLong());
 			if (lock == null) continue;
 			this.locks.put(half.asLong(), change.apply(lock));
 			edited = true;
