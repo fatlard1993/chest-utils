@@ -13,6 +13,7 @@ import java.util.function.BiPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -20,11 +21,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.Container;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Which chests are locked, and by whom.
@@ -51,10 +54,10 @@ import net.minecraft.world.level.saveddata.SavedDataType;
  * <p>The owner's name is stored beside the id purely so the refusal can say who to ask, without a
  * lookup that would go blank the moment the owner is offline.
  *
- * <p>Known limits, accepted deliberately: hoppers and droppers still work a locked chest (the lock
- * is against players, and automation is the owner's own plumbing), and a chest destroyed by an
- * explosion keeps its entry, so the spot inherits a stale lock if a new chest is placed there. An
- * op can always unlock either situation away.
+ * <p>Hoppers still work a locked chest, since automation is the owner's own plumbing, so what is
+ * guarded is the laying of it: nobody the lock keeps out sets a hopper against the chest or joins
+ * a chest of their own onto it ({@link #keepsOut}), and a hopper minecart, which anybody can roll
+ * underneath, takes nothing ({@link #shutToCarts}). An explosion leaves a locked chest standing.
  */
 public final class ChestLocks extends SavedData {
 	private static final String STORAGE_KEY = "chest-utils:locks";
@@ -238,6 +241,41 @@ public final class ChestLocks extends SavedData {
 		if (lock == null) return;
 		for (BlockPos block : together(state, pos)) this.locks.putIfAbsent(block.asLong(), lock);
 		this.setDirty();
+	}
+
+	/** Whether a blast leaves this block alone: a chest with a lock on it, public or not. */
+	public static boolean outlastsBlasts(ServerLevel level, BlockPos pos) {
+		ChestLocks locks = get(level);
+		return !locks.locks.isEmpty() && level.getBlockEntity(pos) instanceof Container && locks.isLocked(level.getBlockState(pos), pos);
+	}
+
+	private boolean isLocked(BlockState state, BlockPos pos) {
+		return together(state, pos).stream().anyMatch(half -> lockAt(half) != null);
+	}
+
+	/** Whether the chest here is locked and its lid not public, which a hopper minecart cannot show it may open. */
+	public static boolean shutToCarts(ServerLevel level, BlockPos pos) {
+		ChestLocks locks = get(level);
+		return !locks.locks.isEmpty() && level.getBlockEntity(pos) instanceof Container
+			&& locks.together(level.getBlockState(pos), pos).stream().map(locks::lockAt).anyMatch(lock -> lock != null && !lock.isPublic());
+	}
+
+	/**
+	 * The locked chest that keeps this player from putting this block here, or null: one a hopper
+	 * would draw from, or one a chest would become the other half of.
+	 */
+	public @Nullable BlockPos keepsOut(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState placed) {
+		if (this.locks.isEmpty()) return null;
+		if (BuiltInRegistries.BLOCK.getKey(placed.getBlock()).getPath().contains("hopper")) {
+			for (BlockPos chest : new BlockPos[] {pos.above(), pos.below()}) {
+				if (level.getBlockEntity(chest) instanceof Container && refuses(player, level.getBlockState(chest), chest)) return chest;
+			}
+		}
+		if (placed.getBlock() instanceof ChestBlock && placed.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+			BlockPos other = pos.relative(ChestBlock.getConnectedDirection(placed));
+			if (refuses(player, level.getBlockState(other), other, Use.ALTER)) return other;
+		}
+		return null;
 	}
 
 	/** The name on whichever half is locked, for telling the refused player who to ask. */

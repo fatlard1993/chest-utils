@@ -81,6 +81,8 @@ public class Main implements ModInitializer {
 					justfatlard.chest_utils.block.ChestLocks.Use.ALTER);
 			});
 
+		justfatlard.pandorical.api.PandoricalApi.blasts().protect(justfatlard.chest_utils.block.ChestLocks::outlastsBlasts);
+
 		// Paint belongs to the chest, not to the hole it left - and so does its lock: this only
 		// runs for a break the guard above allowed, so the entry is the owner's to lose.
 		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.AFTER.register(

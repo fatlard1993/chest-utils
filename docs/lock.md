@@ -8,7 +8,9 @@ The mods menu lists every chest you have locked, in every dimension, with an unl
 
 [Let's Cook](https://github.com/fatlard1993/lets-cook)'s ice boxes lock the same way, every box joined into one cabinet together, and one set down against a locked cabinet later comes under its lock.
 
-Hoppers still work a locked chest: the lock is against players, and automation is the owner's own plumbing.
+An explosion leaves a locked chest standing, whichever state its lock is in.
+
+Hoppers still work a locked chest: automation is the owner's own plumbing. Nobody the lock keeps out can lay any, though: they cannot set a hopper above or below the chest, or join a chest of their own onto it. A hopper minecart takes nothing from a locked chest unless its lid is public, and an ordinary copper golem still sorts out of a locked copper chest.
 
 A jukebox under a locked chest plays its discs as a playlist for anyone to hear, but only someone the chest would open for can eject a disc from it or put one in: otherwise every click would drop one of the chest's discs on its lid and pull out the next.
 
