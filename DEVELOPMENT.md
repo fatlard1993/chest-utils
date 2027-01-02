@@ -16,15 +16,21 @@ For what the mod is and how it plays, see [README.md](README.md).
 | `action/PackSort.java` | The one entry point for tidying a pack |
 | `block/DyedChests.java` | Which chests and barrels are painted what and which pattern each keeps, and saying so to a client |
 | `block/DyeInteraction.java` | Sneak-dyeing a chest or barrel, and the dye back on repaint or break |
+| `block/TrimmedShulkers.java` | Armor trims on shulker boxes: kept through a break, and told to a client |
 | `block/ChestLocks.java` | Which chests are locked, by whom, public or not, and who they are shared with |
 | `block/WorkerLocks.java` | The locks held against another mod's workers, through Pandorical's work rights |
 | `mixin/ChestOpenMixin.java` | Opens our screen instead of the vanilla one for chests and barrels, or refuses a locked one |
 | `mixin/MinecartOpenMixin.java` | The same screen for chest minecarts and chest boats |
 | `mixin/JukeboxLockMixin.java` | Refuses a jukebox eject or insert to whoever the locked chest above it would refuse |
+| `mixin/ShulkerTrimSentMixin.java` | Puts a placed shulker box's trim, and nothing else of it, in what the server sends |
 | `integration/ChestLockTipRegistration.java` | The lock line on Block Tip's card, when Block Tip is installed |
 | `LockedChests.java` | The mods-menu list of a player's locked chests |
 | `ChestShareCommand.java` | `/chest-lock` |
 | `HotbarCommand.java` | `/hotbar` |
+
+The trim recipes are `data/chest-utils/recipe/*_shulker_box_trim.json`, the game's own
+`smithing_trim` type with shulker boxes for a base. A pattern the game adds needs a recipe here and a
+picture in Pandorical, whose `generate_shulker_trims.py` draws them.
 
 ## Building
 

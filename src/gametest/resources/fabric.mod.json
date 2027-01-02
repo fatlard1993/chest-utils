@@ -19,6 +19,8 @@
 			"justfatlard.chest_utils.gametest.PaintedChestsAtChristmas",
 			"justfatlard.chest_utils.gametest.PatternButton",
 			"justfatlard.chest_utils.gametest.BarrelsTakePaint",
+			"justfatlard.chest_utils.gametest.ShulkersTakeTrims",
+			"justfatlard.chest_utils.gametest.TrimmedShulkersPictured",
 			"justfatlard.chest_utils.gametest.DumpKeepsWhatIsRefused"
 		]
 	},

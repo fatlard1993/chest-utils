@@ -9,7 +9,8 @@
 		"JukeboxLockMixin",
 		"MinecartOpenMixin",
 		"NewChestPlainMixin",
-		"PaintOutOfBlastMixin"
+		"PaintOutOfBlastMixin",
+		"ShulkerTrimSentMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

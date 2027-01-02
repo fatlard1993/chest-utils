@@ -10,6 +10,8 @@ Every chest gets a row of buttons: sort, dump, top up, empty. Another locks it t
 
 **Chests and barrels can be painted.** Sixteen colours, applied with a dye you already have to a chest or barrel already placed. No recipe, no new item, no emptying and replacing the chest to recolour it.
 
+**Shulker boxes take armor trims.** Any of the eighteen smithing templates, in any trim material, on a box of any color, with everything in it left where it was.
+
 ## The buttons
 
 Solid arrows move everything. Outline arrows move only what the far side already has: the one you want when you are restocking a chest rather than dumping into it.
@@ -30,6 +32,7 @@ Solid arrows move everything. Outline arrows move only what the far side already
 - **Sorting** takes its order from the creative menu, and refills your hotbar rather than filing it away.
 - **The hotbar lock**, a star just off the right edge of your own inventory screen, says whether sorting lays your hotbar out by one rule or keeps the arrangement you have and only fills it.
 - **Painting.** Sneak and right-click a placed chest or barrel with any of the sixteen dyes; break it and the dye comes back to you. At Christmas, painted chests are wrapped in their own colour.
+- **Trimming.** A shulker box goes in a smithing table with an armor trim template and a material, as armor does, and wears the pattern in your hand, in a chest and where you put it down.
 
 ## Learn more
 
@@ -37,6 +40,7 @@ Solid arrows move everything. Outline arrows move only what the far side already
 - [The lock](docs/lock.md): private and public locks, hoppers, jukeboxes, other mods' workers, places with no lock, and sharing one with `/chest-lock`.
 - [Sorting and the hotbar lock](docs/sorting.md): the order a sort follows, and what the hotbar lock does locked and unlocked.
 - [Painting a chest or a barrel](docs/painting.md): dyes, repainting, Christmas wrapping and the pattern button, and why colour belongs to the placed chest.
+- [Trimming a shulker box](docs/trimming.md): what it takes, what it keeps, and what a player without Pandorical sees.
 - [With other mods](docs/other-mods.md): what Loot Ender, Shulker Browser, Dead Heads, Big Boats, Copper Golem Workers, PvP Dimensions, Learning Blocks, Let's Cook and Block Tip do with chests here.
 
 ## For server owners
