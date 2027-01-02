@@ -4,6 +4,9 @@
 		"Every chest gets a row of buttons: sort, dump, top up, empty, and search, which dims every slot that doesn't match. Another locks it to you, a sneaking click with a dye paints it, and sorting refills your hotbar, keeping your own layout if you lock the hotbar."
 	],
 	"versions": {
+		"1.4.0": [
+			"Shulker boxes take armor trims at a smithing table, like armor, with everything in them left where it was."
+		],
 		"1.3.3": [
 			"Barrels can be painted like chests: sneak and click one with a dye."
 		],
