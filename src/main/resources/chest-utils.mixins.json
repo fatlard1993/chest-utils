@@ -7,7 +7,9 @@
 		"CartUnderLockedMixin",
 		"ChestOpenMixin",
 		"JukeboxLockMixin",
-		"MinecartOpenMixin"
+		"MinecartOpenMixin",
+		"NewChestPlainMixin",
+		"PaintOutOfBlastMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

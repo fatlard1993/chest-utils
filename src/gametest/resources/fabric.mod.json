@@ -18,6 +18,7 @@
 			"justfatlard.chest_utils.gametest.InventoryButtonsNamed",
 			"justfatlard.chest_utils.gametest.PaintedChestsAtChristmas",
 			"justfatlard.chest_utils.gametest.PatternButton",
+			"justfatlard.chest_utils.gametest.BarrelsTakePaint",
 			"justfatlard.chest_utils.gametest.DumpKeepsWhatIsRefused"
 		]
 	},

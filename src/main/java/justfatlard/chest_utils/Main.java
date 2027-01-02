@@ -90,7 +90,10 @@ public class Main implements ModInitializer {
 				if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
 					String was = justfatlard.chest_utils.block.DyedChests.get(serverLevel)
 						.strip(serverLevel, pos);
-					if (was != null) justfatlard.chest_utils.block.DyeInteraction.giveBack(serverLevel, pos, was);
+					// Something else broken where a painted chest was taken away owes nobody its dye.
+					if (was != null && justfatlard.chest_utils.block.DyedChests.takesPaint(state)) {
+						justfatlard.chest_utils.block.DyeInteraction.giveBack(serverLevel, pos, was);
+					}
 					justfatlard.chest_utils.block.ChestLocks.get(serverLevel).forget(pos);
 				}
 			});

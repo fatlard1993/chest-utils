@@ -8,7 +8,7 @@ Every chest gets a row of buttons: sort, dump, top up, empty. Another locks it t
 
 **Every chest gets a row of buttons** beside its name: sort what is in it, dump your pack into it, top up only the stacks it already has, empty it into your pack, or top off your own part-used stacks from it. Barrels, chest minecarts and chest boats get the same row. Your own inventory screen gets a sort button too, because tidying your pack is wanted standing in a field and not only while looking into somebody's chest.
 
-**Chests can be painted.** Sixteen colours, applied with a dye you already have to a chest already placed. No recipe, no new item, no emptying and replacing the chest to recolour it.
+**Chests and barrels can be painted.** Sixteen colours, applied with a dye you already have to a chest or barrel already placed. No recipe, no new item, no emptying and replacing the chest to recolour it.
 
 ## The buttons
 
@@ -29,14 +29,14 @@ Solid arrows move everything. Outline arrows move only what the far side already
 - **The lock.** The button beside a chest's name locks it: a locked chest can only be opened, broken or painted by whoever locked it, or an op. Press it again and the lock goes public; a third press unlocks it. `/chest-lock share <player>` lets somebody in.
 - **Sorting** takes its order from the creative menu, and refills your hotbar rather than filing it away.
 - **The hotbar lock**, a star just off the right edge of your own inventory screen, says whether sorting lays your hotbar out by one rule or keeps the arrangement you have and only fills it.
-- **Painting.** Sneak and right-click a placed chest with any of the sixteen dyes; break it and the dye comes back to you. At Christmas, painted chests are wrapped in their own colour.
+- **Painting.** Sneak and right-click a placed chest or barrel with any of the sixteen dyes; break it and the dye comes back to you. At Christmas, painted chests are wrapped in their own colour.
 
 ## Learn more
 
 - [The buttons, search, drag and scroll](docs/buttons.md): searching a chest, the take-only pair on a loot chest, the narrator, dragging and scrolling stacks, and [Loot Ender](https://github.com/fatlard1993/loot-ender)'s chests.
 - [The lock](docs/lock.md): private and public locks, hoppers, jukeboxes, other mods' workers, places with no lock, and sharing one with `/chest-lock`.
 - [Sorting and the hotbar lock](docs/sorting.md): the order a sort follows, and what the hotbar lock does locked and unlocked.
-- [Painting a chest](docs/painting.md): dyes, repainting, Christmas wrapping and the pattern button, and why colour belongs to the placed chest.
+- [Painting a chest or a barrel](docs/painting.md): dyes, repainting, Christmas wrapping and the pattern button, and why colour belongs to the placed chest.
 - [With other mods](docs/other-mods.md): what Loot Ender, Shulker Browser, Dead Heads, Big Boats, Copper Golem Workers, PvP Dimensions, Learning Blocks, Let's Cook and Block Tip do with chests here.
 
 ## For server owners

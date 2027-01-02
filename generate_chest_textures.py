@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Generate the dyed chest textures: vanilla's chest, tinted sixteen ways, plain and at Christmas.
+"""Generate the dyed chest and barrel textures: vanilla's, tinted sixteen ways, and the chest at Christmas.
 
 Reads vanilla's plain and Christmas chest textures out of the Minecraft jar and writes a
-tinted copy of each per dye colour, into assets/chest-utils/textures/entity/chest/.
+tinted copy of each per dye colour, into assets/chest-utils/textures/entity/chest/, and the same
+of the barrel's four faces into textures/block/barrel/<dye>/.
 
 The tint multiplies rather than replaces, so the plank grain, the shadow under the
 lid and the dark of the keyhole all survive it: a red chest reads as a chest that has
@@ -27,6 +28,7 @@ JAR = _jars[-1]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "src/main/resources/assets/chest-utils/textures/entity/chest")
+BARRELS = os.path.join(HERE, "src/main/resources/assets/chest-utils/textures/block/barrel")
 
 # Vanilla's own dye colours, so a red chest matches red wool beside it.
 DYES = {
@@ -66,11 +68,11 @@ def read_png(data):
             break
         pos += 12 + length
 
-    if depth != 8:
-        raise ValueError("only 8-bit PNGs are handled; got %d" % depth)
+    if depth != 8 and not (colour == 3 and depth < 8):
+        raise ValueError("only 8-bit PNGs and palettes are handled; got %d" % depth)
 
     channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[colour]
-    stride = width * channels
+    stride = (width * channels * depth + 7) // 8
     raw = zlib.decompress(idat)
 
     # Undo the per-scanline filters. This is the whole of the PNG spec that
@@ -104,7 +106,7 @@ def read_png(data):
         row = []
         for x in range(width):
             if colour == 3:
-                idx = line[x]
+                idx = line[x * depth // 8] >> (8 - depth - x * depth % 8) & ((1 << depth) - 1)
                 r, g, b = palette[idx * 3:idx * 3 + 3]
                 alpha = trns[idx] if trns and idx < len(trns) else 255
                 row.append((r, g, b, alpha))
@@ -144,12 +146,16 @@ def luma(r, g, b):
 WOOD_MEAN = (113, 82, 35)
 WOOD_MEAN_LUMA = luma(*WOOD_MEAN)
 
+# The barrel's planks are paler than the chest's; its dark mouth is nothing painted.
+BARREL_MEAN_LUMA = luma(133, 98, 56)
+MOUTH = {(47, 31, 9), (70, 49, 18), (56, 38, 12)}
+
 # Highlights brighter than the average plank are eased rather than applied raw, or a pale dye
 # clips them all to one flat value and the grain disappears exactly where the light falls.
 HIGHLIGHT_EASE = 0.6
 
 
-def tint(rows, colour):
+def tint(rows, colour, mean=WOOD_MEAN_LUMA, keep=()):
     """Grayscale the wood into its light and shade, then re-light that in the dye's colour.
 
     The same trick vanilla's leather armour uses. Hue comes wholly from the dye and shading
@@ -164,10 +170,10 @@ def tint(rows, colour):
         line = []
         for px in row:
             r, g, b, a = px
-            if a == 0 or is_fitting(r, g, b):
+            if a == 0 or is_fitting(r, g, b) or (r, g, b) in keep:
                 line.append((r, g, b, a))
                 continue
-            grain = luma(r, g, b) / WOOD_MEAN_LUMA
+            grain = luma(r, g, b) / mean
             if grain > 1.0:
                 grain = 1.0 + (grain - 1.0) * HIGHLIGHT_EASE
             line.append((
@@ -238,7 +244,13 @@ def main():
                 write_png(os.path.join(OUT, f"{name}_{part}.png"), wrap(rows, name))
                 written += 1
 
-    print(f"wrote {written} textures to {os.path.relpath(OUT, HERE)}")
+        for face in ("side", "top", "top_open", "bottom"):
+            _, _, rows = read_png(jar.read(f"assets/minecraft/textures/block/barrel_{face}.png"))
+            for name, colour in DYES.items():
+                write_png(os.path.join(BARRELS, name, f"barrel_{face}.png"), tint(rows, colour, BARREL_MEAN_LUMA, MOUTH))
+                written += 1
+
+    print(f"wrote {written} textures")
 
 
 if __name__ == "__main__":

@@ -23,6 +23,8 @@ import net.minecraft.util.SpecialDates;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.CopperChestBlock;
 import net.minecraft.world.level.block.TrappedChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -30,7 +32,8 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
- * Which chests have been painted or given a pattern, and what the client should draw them as.
+ * Which chests and barrels have been painted, which chests given a pattern, and what the client
+ * should draw them as.
  *
  * <p>A dyed chest is an ordinary chest that has been told to draw itself differently: no new
  * block, no new item, nothing to break into or lose in a hopper. It keeps its contents through
@@ -63,13 +66,16 @@ public final class DyedChests extends SavedData {
 
 	/**
 	 * A chest's paint, if any, and its pattern. {@code bare} is the vanilla texture it wears
-	 * unpainted and unwrapped, kept because restating must not load a chunk to ask the block.
+	 * unpainted and unwrapped, and {@code barrel} whether it is one; both kept because restating
+	 * must not load a chunk to ask the block.
 	 */
-	private record Look(Optional<String> colour, Pattern pattern, Optional<Identifier> bare) {
-		static final Look VANILLA = new Look(Optional.empty(), Pattern.AUTO, Optional.empty());
+	private record Look(Optional<String> colour, Pattern pattern, Optional<Identifier> bare, boolean barrel) {
+		static final Look VANILLA = new Look(Optional.empty(), Pattern.AUTO, Optional.empty(), false);
 
 		/** What to draw over the chest, or null to leave it to the client. */
 		Identifier texture() {
+			// Vanilla has no wrapping for a barrel, so it is the one colour all year.
+			if (this.barrel) return this.colour.map(DyedChests::barrel).orElse(null);
 			boolean wrapped = this.pattern == Pattern.CHRISTMAS || this.pattern == Pattern.AUTO && christmas;
 			if (this.colour.isPresent()) return DyedChests.texture(this.colour.get(), wrapped);
 			return switch (this.pattern) {
@@ -85,8 +91,9 @@ public final class DyedChests extends SavedData {
 			Codec.LONG.fieldOf("pos").forGetter(Entry::pos),
 			Codec.STRING.optionalFieldOf("colour").forGetter(entry -> entry.look().colour()),
 			Pattern.CODEC.optionalFieldOf("pattern", Pattern.AUTO).forGetter(entry -> entry.look().pattern()),
-			Identifier.CODEC.optionalFieldOf("bare").forGetter(entry -> entry.look().bare())
-		).apply(instance, (pos, colour, pattern, bare) -> new Entry(pos, new Look(colour, pattern, bare))));
+			Identifier.CODEC.optionalFieldOf("bare").forGetter(entry -> entry.look().bare()),
+			Codec.BOOL.optionalFieldOf("barrel", false).forGetter(entry -> entry.look().barrel())
+		).apply(instance, (pos, colour, pattern, bare, barrel) -> new Entry(pos, new Look(colour, pattern, bare, barrel))));
 	}
 
 	private static final Identifier WRAPPED = Identifier.withDefaultNamespace("entity/chest/christmas");
@@ -100,6 +107,7 @@ public final class DyedChests extends SavedData {
 		for (DyeColor dye : DyeColor.values()) {
 			TEXTURES.add(texture(dye.getName(), false));
 			TEXTURES.add(texture(dye.getName(), true));
+			TEXTURES.add(barrel(dye.getName()));
 		}
 	}
 
@@ -139,6 +147,16 @@ public final class DyedChests extends SavedData {
 			"entity/chest/" + colour + (wrapped ? "_christmas" : ""));
 	}
 
+	/** The folder of textures a painted barrel wears in place of its own. */
+	private static Identifier barrel(String colour) {
+		return Identifier.fromNamespaceAndPath("chest-utils", "block/barrel/" + colour);
+	}
+
+	/** Whether a dye paints this block. Another mod's barrel has textures of its own, which there is no paint for. */
+	public static boolean takesPaint(BlockState state) {
+		return state.getBlock() instanceof ChestBlock || state.is(Blocks.BARREL);
+	}
+
 	/** Wrap or unwrap every painted chest left to the date, on the days vanilla does its own. */
 	public static void keepSeason(MinecraftServer server) {
 		boolean today = SpecialDates.isExtendedChristmas();
@@ -166,7 +184,7 @@ public final class DyedChests extends SavedData {
 
 	public void paint(ServerLevel level, BlockPos pos, String colour) {
 		Look was = lookAt(pos);
-		wear(level, pos, new Look(Optional.of(colour), was.pattern(), was.bare()));
+		wear(level, pos, new Look(Optional.of(colour), was.pattern(), was.bare(), level.getBlockState(pos).is(Blocks.BARREL)));
 	}
 
 	/** Set the whole chest's pattern, both halves of a double. */
@@ -175,8 +193,13 @@ public final class DyedChests extends SavedData {
 		Optional<Identifier> bare = state.getBlock() instanceof CopperChestBlock ? Optional.empty()
 			: Optional.of(state.getBlock() instanceof TrappedChestBlock ? TRAPPED : PLAIN);
 		for (BlockPos half : ChestLocks.halvesOf(state, pos)) {
-			wear(level, half, new Look(lookAt(half).colour(), pattern, bare));
+			wear(level, half, new Look(lookAt(half).colour(), pattern, bare, false));
 		}
+	}
+
+	/** A barrel is never another mod's to draw: what a mod marks a chest with is a chest's texture. */
+	private static boolean leftToAnother(ServerLevel level, BlockPos pos, Look look) {
+		return !look.barrel() && drawnElsewhere.test(level, pos);
 	}
 
 	/** Change one block's look, and show everybody who is near enough to see it. */
@@ -185,7 +208,7 @@ public final class DyedChests extends SavedData {
 		else this.looks.put(pos.asLong(), look);
 		this.setDirty();
 
-		if (drawnElsewhere.test(level, pos)) {
+		if (leftToAnother(level, pos, look)) {
 			redraw.accept(level, pos);
 			return;
 		}
@@ -228,7 +251,7 @@ public final class DyedChests extends SavedData {
 		this.looks.forEach((packed, look) -> {
 			Identifier texture = look.texture();
 			BlockPos pos = BlockPos.of(packed);
-			if (texture != null && !drawnElsewhere.test(player.level(), pos)) {
+			if (texture != null && !leftToAnother(player.level(), pos, look)) {
 				byTexture.computeIfAbsent(texture, key -> new ArrayList<>()).add(pos);
 			}
 		});

@@ -10,11 +10,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * Dye on a chest paints it. Water bucket on one strips it back.
+ * Dye on a chest or a barrel paints it.
  *
  * <p>A held dye is the obvious gesture and it costs no new recipe, no new item and no crafting
  * grid: you find a chest you have already placed and the dye you already have, and the two meet
@@ -55,7 +54,7 @@ public final class DyeInteraction {
 		if (!(level instanceof ServerLevel serverLevel)) return InteractionResult.PASS;
 
 		BlockPos pos = hit.getBlockPos();
-		if (!(level.getBlockState(pos).getBlock() instanceof ChestBlock)) return InteractionResult.PASS;
+		if (!DyedChests.takesPaint(level.getBlockState(pos))) return InteractionResult.PASS;
 
 		ItemStack held = player.getItemInHand(hand);
 		String colour = colourOf(held);
