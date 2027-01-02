@@ -4,6 +4,9 @@
 		"Every chest gets a row of buttons: sort, dump, top up, empty, and search, which dims every slot that doesn't match. Another locks it to you, a sneaking click with a dye paints it, and sorting refills your hotbar, keeping your own layout if you lock the hotbar."
 	],
 	"versions": {
+		"1.3.3": [
+			"Barrels can be painted like chests: sneak and click one with a dye."
+		],
 		"1.3.2": [
 			"Let's Cook's ice boxes get the chest buttons, search and lock, and boxes joined into one cabinet are sorted, filled and locked as one.",
 			"A locked chest outlasts an explosion, and nobody it keeps out can set a hopper under it."
